@@ -8,7 +8,7 @@ import {
 	type EditorState,
 } from "lexical";
 import { useState } from "react";
-import { RichTextEditor } from "./index.js";
+import { RichTextEditor, starterKit, useRichTextEditor } from "./index.js";
 
 export default { title: "RichTextEditor" };
 
@@ -115,9 +115,14 @@ function FullToolbar({ sticky }: { sticky?: boolean }) {
 }
 
 export function Usage() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		$initialEditorState: $initialContent,
+	});
+
 	return (
 		<Box p={40}>
-			<RichTextEditor initialConfig={{ editorState: $initialContent }}>
+			<RichTextEditor editor={editor}>
 				<FullToolbar />
 				<RichTextEditor.Content />
 			</RichTextEditor>
@@ -126,12 +131,14 @@ export function Usage() {
 }
 
 export function Subtle() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		$initialEditorState: $initialContent,
+	});
+
 	return (
 		<Box p={40}>
-			<RichTextEditor
-				variant="subtle"
-				initialConfig={{ editorState: $initialContent }}
-			>
+			<RichTextEditor editor={editor} variant="subtle">
 				<FullToolbar />
 				<RichTextEditor.Content />
 			</RichTextEditor>
@@ -140,9 +147,14 @@ export function Subtle() {
 }
 
 export function StickyToolbar() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		$initialEditorState: $initialContent,
+	});
+
 	return (
 		<Box p={40}>
-			<RichTextEditor initialConfig={{ editorState: $initialContent }}>
+			<RichTextEditor editor={editor}>
 				<FullToolbar sticky />
 				<RichTextEditor.Content mih={1600} />
 			</RichTextEditor>
@@ -151,9 +163,13 @@ export function StickyToolbar() {
 }
 
 export function Placeholder() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+	});
+
 	return (
 		<Box p={40}>
-			<RichTextEditor>
+			<RichTextEditor editor={editor}>
 				<RichTextEditor.Toolbar>
 					<RichTextEditor.ControlsGroup>
 						<RichTextEditor.Bold />
@@ -167,11 +183,15 @@ export function Placeholder() {
 }
 
 export function ReadOnly() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		$initialEditorState: $initialContent,
+		editable: false,
+	});
+
 	return (
 		<Box p={40}>
-			<RichTextEditor
-				initialConfig={{ editorState: $initialContent, editable: false }}
-			>
+			<RichTextEditor editor={editor}>
 				<FullToolbar />
 				<RichTextEditor.Content />
 			</RichTextEditor>
@@ -180,11 +200,15 @@ export function ReadOnly() {
 }
 
 export function OnChange() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		$initialEditorState: $initialContent,
+	});
 	const [json, setJson] = useState("");
 
 	return (
 		<Box p={40}>
-			<RichTextEditor initialConfig={{ editorState: $initialContent }}>
+			<RichTextEditor editor={editor}>
 				<FullToolbar />
 				<RichTextEditor.Content />
 				<OnChangePlugin

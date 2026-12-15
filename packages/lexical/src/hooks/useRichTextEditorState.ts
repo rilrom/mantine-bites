@@ -1,3 +1,5 @@
+import { getPeerDependencyFromEditor } from "@lexical/extension";
+import { HistoryExtension } from "@lexical/history";
 import { $isAutoLinkNode, $isLinkNode, type LinkNode } from "@lexical/link";
 import { $isListNode, ListNode } from "@lexical/list";
 import { $isHeadingNode } from "@lexical/rich-text";
@@ -194,22 +196,25 @@ function isSameSelectionState(a: SelectionState, b: SelectionState) {
 	);
 }
 
+function getHistory(editor: LexicalEditor) {
+	return getPeerDependencyFromEditor<typeof HistoryExtension>(
+		editor,
+		HistoryExtension.name,
+	)?.output;
+}
+
 export function useRichTextEditorState(
 	editor: LexicalEditor,
-	withHistory: boolean,
 ): RichTextEditorState {
 	const [selection, setSelection] = useState(EMPTY_SELECTION_STATE);
-	const [canUndo, setCanUndo] = useState(false);
-	const [canRedo, setCanRedo] = useState(false);
+	// Lexical only dispatches the history commands on change, and the editor can have a history from before this mount.
+	const [canUndo, setCanUndo] = useState(
+		() => getHistory(editor)?.canUndo.peek() ?? false,
+	);
+	const [canRedo, setCanRedo] = useState(
+		() => getHistory(editor)?.canRedo.peek() ?? false,
+	);
 	const [isEditable, setIsEditable] = useState(() => editor.isEditable());
-
-	// HistoryPlugin dispatches nothing when it unmounts, so the cached flags would otherwise keep Undo and Redo enabled.
-	useEffect(() => {
-		if (!withHistory) {
-			setCanUndo(false);
-			setCanRedo(false);
-		}
-	}, [withHistory]);
 
 	useEffect(() => {
 		const apply = (next: SelectionState) => {

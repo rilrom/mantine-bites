@@ -1,8 +1,12 @@
-import { RichTextEditor } from "@mantine-bites/lexical";
+import {
+	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
+} from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 
 const code = `
-import { RichTextEditor } from '@mantine-bites/lexical';
+import { RichTextEditor, starterKit, useRichTextEditor } from '@mantine-bites/lexical';
 
 function readAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -19,11 +23,19 @@ async function uploadImage(file: File) {
 }
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [
+      starterKit({
+        image: {
+          onImageUpload: uploadImage,
+          onImageUploadError: (file, error) => console.error(file.name, error),
+        },
+      }),
+    ],
+  });
+
   return (
-    <RichTextEditor
-      onImageUpload={uploadImage}
-      onImageUploadError={(file, error) => console.error(file.name, error)}
-    >
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold />
@@ -56,11 +68,19 @@ async function uploadImage(file: File) {
 }
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [
+			starterKit({
+				image: {
+					onImageUpload: uploadImage,
+					onImageUploadError: (file, error) => console.error(file.name, error),
+				},
+			}),
+		],
+	});
+
 	return (
-		<RichTextEditor
-			onImageUpload={uploadImage}
-			onImageUploadError={(file, error) => console.error(file.name, error)}
-		>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.Bold />

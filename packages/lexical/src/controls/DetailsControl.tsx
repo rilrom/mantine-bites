@@ -1,7 +1,7 @@
 import { $findMatchingParent } from "@lexical/utils";
 import { $getSelection, $isRangeSelection } from "lexical";
 import { DetailsIcon } from "../icons.js";
-import { $isDetailsNode } from "../nodes/DetailsNode.js";
+import { $isDetailsNode, DetailsNode } from "../nodes/DetailsNode.js";
 import { $unwrapDetails, $wrapSelectionInDetails } from "../utils/details.js";
 import {
 	createControl,
@@ -16,6 +16,7 @@ export const RichTextEditorDetailsControl: React.FC<RichTextEditorDetailsControl
 		label: "detailsControlLabel",
 		icon: DetailsIcon,
 		isActive: (state) => state.inDetails,
+		isDisabled: (_, editor) => !editor.hasNodes([DetailsNode]),
 		operation: (editor) => {
 			editor.update(() => {
 				const selection = $getSelection();

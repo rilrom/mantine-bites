@@ -1,19 +1,22 @@
 import { $createCodeNode } from "@lexical/code";
-import { registerCodeHighlighting } from "@lexical/code-prism";
+import { CodePrismExtension } from "@lexical/code-prism";
 import {
 	RichTextEditor,
-	useRichTextEditorContext,
+	starterKit,
+	useRichTextEditor,
 } from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 import { $createTextNode, $getRoot } from "lexical";
-import { useEffect } from "react";
 
 const code = `
 import { $createCodeNode } from '@lexical/code';
-import { registerCodeHighlighting } from '@lexical/code-prism';
-import { RichTextEditor, useRichTextEditorContext } from '@mantine-bites/lexical';
+import { CodePrismExtension } from '@lexical/code-prism';
+import {
+  RichTextEditor,
+  starterKit,
+  useRichTextEditor,
+} from '@mantine-bites/lexical';
 import { $createTextNode, $getRoot } from 'lexical';
-import { useEffect } from 'react';
 
 function $initialContent() {
   const code = $createCodeNode('javascript');
@@ -21,17 +24,14 @@ function $initialContent() {
   $getRoot().append(code);
 }
 
-function CodeHighlightPlugin() {
-  const { editor } = useRichTextEditorContext();
-
-  useEffect(() => registerCodeHighlighting(editor), [editor]);
-
-  return null;
-}
-
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit(), CodePrismExtension],
+    $initialEditorState: $initialContent,
+  });
+
   return (
-    <RichTextEditor initialConfig={{ editorState: $initialContent }}>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.CodeBlock />
@@ -39,8 +39,6 @@ function Demo() {
       </RichTextEditor.Toolbar>
 
       <RichTextEditor.Content />
-
-      <CodeHighlightPlugin />
     </RichTextEditor>
   );
 }
@@ -54,17 +52,14 @@ function $initialContent() {
 	$getRoot().append(code);
 }
 
-function CodeHighlightPlugin() {
-	const { editor } = useRichTextEditorContext();
-
-	useEffect(() => registerCodeHighlighting(editor), [editor]);
-
-	return null;
-}
-
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit(), CodePrismExtension],
+		$initialEditorState: $initialContent,
+	});
+
 	return (
-		<RichTextEditor initialConfig={{ editorState: $initialContent }}>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.CodeBlock />
@@ -72,8 +67,6 @@ function Demo() {
 			</RichTextEditor.Toolbar>
 
 			<RichTextEditor.Content />
-
-			<CodeHighlightPlugin />
 		</RichTextEditor>
 	);
 }

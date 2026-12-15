@@ -1,8 +1,12 @@
-import { RichTextEditor } from "@mantine-bites/lexical";
+import {
+	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
+} from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 
 const code = `
-import { RichTextEditor } from '@mantine-bites/lexical';
+import { RichTextEditor, starterKit, useRichTextEditor } from '@mantine-bites/lexical';
 
 const colors = [
   '#25262b', '#868e96', '#fa5252', '#e64980', '#be4bdb', '#7950f2', '#4c6ef5',
@@ -10,8 +14,12 @@ const colors = [
 ];
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+  });
+
   return (
-    <RichTextEditor>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.ColorPicker colors={colors} />
@@ -52,8 +60,12 @@ const colors = [
 ];
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+	});
+
 	return (
-		<RichTextEditor>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.ColorPicker colors={colors} />

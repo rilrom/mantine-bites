@@ -1,6 +1,7 @@
 import {
 	$createLinkNode,
 	$isLinkNode,
+	LinkNode,
 	TOGGLE_LINK_COMMAND,
 } from "@lexical/link";
 import { $findMatchingParent } from "@lexical/utils";
@@ -82,6 +83,7 @@ export const RichTextEditorLinkControl =
 			classNames,
 			styles,
 			vars,
+			disabled,
 			onClick,
 			...others
 		} = props;
@@ -91,8 +93,13 @@ export const RichTextEditorLinkControl =
 		const [external, setExternal] = useState(initialExternal);
 
 		const stylesApiProps = { classNames, styles };
+		const available = editor.hasNodes([LinkNode]);
 
 		const handleOpen = () => {
+			if (!available) {
+				return;
+			}
+
 			setUrl(state.link?.url ?? "");
 			setExternal(
 				state.link ? state.link.target === "_blank" : initialExternal,
@@ -189,6 +196,7 @@ export const RichTextEditorLinkControl =
 					<BuiltInControl
 						label={labels.linkControlLabel}
 						active={state.link !== null}
+						disabled={disabled || !available}
 						classNames={resolvedClassNames}
 						styles={resolvedStyles}
 						onClick={(event) => {

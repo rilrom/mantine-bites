@@ -1,20 +1,28 @@
-import { $createCodeNode } from "@lexical/code";
+import { $createCodeNode, CodeNode } from "@lexical/code";
+import {
+	getPeerDependencyFromEditor,
+	HorizontalRuleNode,
+	INSERT_HORIZONTAL_RULE_COMMAND,
+} from "@lexical/extension";
 import {
 	$isAutoLinkNode,
 	$toggleLink,
 	TOGGLE_LINK_COMMAND,
 } from "@lexical/link";
 import {
+	CheckListExtension,
 	INSERT_CHECK_LIST_COMMAND,
 	INSERT_ORDERED_LIST_COMMAND,
 	INSERT_UNORDERED_LIST_COMMAND,
+	ListNode,
 	REMOVE_LIST_COMMAND,
 } from "@lexical/list";
-import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
 import {
 	$createHeadingNode,
 	$createQuoteNode,
+	HeadingNode,
 	type HeadingTagType,
+	QuoteNode,
 } from "@lexical/rich-text";
 import { $patchStyleText, $setBlocksType } from "@lexical/selection";
 import {
@@ -45,8 +53,10 @@ import {
 	FORMAT_ELEMENT_COMMAND,
 	FORMAT_TEXT_COMMAND,
 	INDENT_CONTENT_COMMAND,
+	type Klass,
 	type LexicalCommand,
 	type LexicalEditor,
+	type LexicalNode,
 	OUTDENT_CONTENT_COMMAND,
 	REDO_COMMAND,
 	UNDO_COMMAND,
@@ -127,12 +137,14 @@ function setBlocks(editor: LexicalEditor, createBlock: () => ElementNode) {
 
 function blockControl(
 	blockType: RichTextEditorBlockType,
+	node: Klass<LexicalNode>,
 	createBlock: () => ElementNode,
 	options: LabelAndIcon,
 ) {
 	return createControl({
 		...options,
 		isActive: (state) => state.blockType === blockType,
+		isDisabled: (_, editor) => !editor.hasNodes([node]),
 		operation: (editor, state) =>
 			setBlocks(
 				editor,
@@ -142,7 +154,7 @@ function blockControl(
 }
 
 function headingControl(tag: HeadingTagType, options: LabelAndIcon) {
-	return blockControl(tag, () => $createHeadingNode(tag), options);
+	return blockControl(tag, HeadingNode, () => $createHeadingNode(tag), options);
 }
 
 function formatControl(
@@ -159,9 +171,10 @@ function formatControl(
 function listControl(
 	blockType: "bullet" | "number" | "check",
 	command: LexicalCommand<void>,
-	options: LabelAndIcon,
+	options: LabelAndIcon & Pick<CreateControlOptions, "isDisabled">,
 ) {
 	return createControl({
+		isDisabled: (_, editor) => !editor.hasNodes([ListNode]),
 		...options,
 		isActive: (state) => state.blockType === blockType,
 		operation: (editor, state) =>
@@ -292,15 +305,25 @@ export const H6Control = headingControl("h6", {
 	icon: H6Icon,
 });
 
-export const BlockquoteControl = blockControl("quote", $createQuoteNode, {
-	label: "blockquoteControlLabel",
-	icon: BlockquoteIcon,
-});
+export const BlockquoteControl = blockControl(
+	"quote",
+	QuoteNode,
+	$createQuoteNode,
+	{
+		label: "blockquoteControlLabel",
+		icon: BlockquoteIcon,
+	},
+);
 
-export const CodeBlockControl = blockControl("code", () => $createCodeNode(), {
-	label: "codeBlockControlLabel",
-	icon: CodeBlockIcon,
-});
+export const CodeBlockControl = blockControl(
+	"code",
+	CodeNode,
+	() => $createCodeNode(),
+	{
+		label: "codeBlockControlLabel",
+		icon: CodeBlockIcon,
+	},
+);
 
 export const BulletListControl = listControl(
 	"bullet",
@@ -323,6 +346,11 @@ export const OrderedListControl = listControl(
 export const TaskListControl = listControl("check", INSERT_CHECK_LIST_COMMAND, {
 	label: "tasksControlLabel",
 	icon: TaskListIcon,
+	isDisabled: (_, editor) =>
+		!getPeerDependencyFromEditor<typeof CheckListExtension>(
+			editor,
+			CheckListExtension.name,
+		),
 });
 
 export const TaskListSinkControl = createControl({
@@ -361,6 +389,7 @@ export const UnlinkControl = createControl({
 export const HrControl = createControl({
 	label: "hrControlLabel",
 	icon: HrIcon,
+	isDisabled: (_, editor) => !editor.hasNodes([HorizontalRuleNode]),
 	operation: (editor) =>
 		editor.dispatchCommand(INSERT_HORIZONTAL_RULE_COMMAND, undefined),
 });

@@ -1,14 +1,4 @@
-import { CheckListPlugin } from "@lexical/react/LexicalCheckListPlugin";
-import {
-	type InitialConfigType,
-	LexicalComposer,
-} from "@lexical/react/LexicalComposer";
-import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
-import { HorizontalRulePlugin } from "@lexical/react/LexicalHorizontalRulePlugin";
-import { LinkPlugin } from "@lexical/react/LexicalLinkPlugin";
-import { ListPlugin } from "@lexical/react/LexicalListPlugin";
-import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
+import { LexicalExtensionEditorComposer } from "@lexical/react/LexicalExtensionEditorComposer";
 import {
 	Box,
 	type BoxProps,
@@ -20,9 +10,7 @@ import {
 	useProps,
 	useStyles,
 } from "@mantine/core";
-import { useCallbackRef } from "@mantine/hooks";
-import type { EditorThemeClasses } from "lexical";
-import { useEffect, useState } from "react";
+import type { LexicalEditorWithDispose } from "lexical";
 import {
 	RichTextEditorContent,
 	type RichTextEditorContentProps,
@@ -78,9 +66,6 @@ import { useSourceCodeMode } from "./hooks/useSourceCodeMode.js";
 import { DEFAULT_LABELS, type RichTextEditorLabels } from "./labels.js";
 import { RichTextEditorProvider } from "./RichTextEditor.context.js";
 import classes from "./RichTextEditor.module.css";
-import { mergeNodes, mergeTheme, type RichTextEditorNode } from "./theme.js";
-import { registerDetails } from "./utils/details.js";
-import { type ImageUploadOptions, registerImages } from "./utils/image.js";
 
 export type RichTextEditorStylesNames =
 	| "root"
@@ -104,30 +89,18 @@ export type RichTextEditorStylesNames =
 
 export type RichTextEditorVariant = "default" | "subtle";
 
-export type RichTextEditorInitialConfig = Partial<
-	Omit<InitialConfigType, "nodes" | "theme">
-> & {
-	/** Nodes registered in addition to the default rich text nodes */
-	nodes?: readonly RichTextEditorNode[];
-	/** Lexical theme merged over the default theme */
-	theme?: EditorThemeClasses;
-};
-
 export interface RichTextEditorProps
 	extends BoxProps,
 		StylesApiProps<RichTextEditorFactory>,
-		ImageUploadOptions,
 		ElementProps<"div"> {
-	/** Lexical composer config, read once on mount. `namespace` defaults to `'RichTextEditor'` and `onError` rethrows by default */
-	initialConfig?: RichTextEditorInitialConfig;
+	/** Editor created with `useRichTextEditor` or `createRichTextEditor` */
+	editor: LexicalEditorWithDispose;
 	/** Labels used in controls and editors, use to localize the component */
 	labels?: Partial<RichTextEditorLabels>;
 	/** Determines whether typography styles are applied to the content, `true` by default */
 	withTypographyStyles?: boolean;
 	/** Determines whether code highlight token styles are applied to code blocks, `true` by default */
 	withCodeHighlightStyles?: boolean;
-	/** Determines whether undo and redo history is enabled, disable it when using the collaboration plugin, `true` by default */
-	withHistory?: boolean;
 	/** Called when `RichTextEditor.SourceCode` switches between the rich text and the HTML source */
 	onSourceCodeTextSwitch?: (isSourceCodeModeActive: boolean) => void;
 	/** Toolbar, content, and any Lexical plugins */
@@ -201,68 +174,32 @@ const defaultProps = {
 	variant: "default",
 	withTypographyStyles: true,
 	withCodeHighlightStyles: true,
-	withHistory: true,
 } satisfies Partial<RichTextEditorProps>;
-
-function createInitialConfig(
-	config: RichTextEditorInitialConfig | undefined,
-): InitialConfigType {
-	return {
-		namespace: "RichTextEditor",
-		onError: (error) => {
-			throw error;
-		},
-		...config,
-		nodes: mergeNodes(config?.nodes),
-		theme: mergeTheme(config?.theme),
-	};
-}
 
 interface RichTextEditorRootProps
 	extends Omit<
 		RichTextEditorProps,
-		| "initialConfig"
-		| "className"
-		| "style"
-		| "classNames"
-		| "styles"
-		| "vars"
-		| "labels"
-		| "withHistory"
+		"className" | "style" | "classNames" | "styles" | "vars" | "labels"
 	> {
 	getStyles: GetStylesApi<RichTextEditorFactory>;
 	labels: RichTextEditorLabels;
-	withHistory: boolean;
 }
 
 function RichTextEditorRoot({
+	editor,
 	getStyles,
 	labels,
 	variant,
 	unstyled,
 	withTypographyStyles,
 	withCodeHighlightStyles,
-	withHistory,
 	onSourceCodeTextSwitch,
-	onImageUpload,
-	onImageUploadError,
 	children,
 	...others
 }: RichTextEditorRootProps) {
-	const [editor] = useLexicalComposerContext();
-	const state = useRichTextEditorState(editor, withHistory);
+	const state = useRichTextEditorState(editor);
 	const sourceCode = useSourceCodeMode(editor, onSourceCodeTextSwitch);
 	const invisibleCharacters = useInvisibleCharacters(editor);
-
-	const getImageUploadOptions = useCallbackRef(
-		(): ImageUploadOptions => ({ onImageUpload, onImageUploadError }),
-	);
-
-	useEffect(() => registerDetails(editor), [editor]);
-	useEffect(
-		() => registerImages(editor, getImageUploadOptions),
-		[editor, getImageUploadOptions],
-	);
 
 	return (
 		<RichTextEditorProvider
@@ -277,19 +214,11 @@ function RichTextEditorRoot({
 				variant,
 				...sourceCode,
 				...invisibleCharacters,
-				onImageUpload,
-				onImageUploadError,
 			}}
 		>
 			<Box {...getStyles("root")} variant={variant} {...others}>
 				{children}
 			</Box>
-			{withHistory && <HistoryPlugin />}
-			<ListPlugin />
-			<CheckListPlugin />
-			<LinkPlugin />
-			<HorizontalRulePlugin />
-			<TablePlugin hasHorizontalScroll />
 		</RichTextEditorProvider>
 	);
 }
@@ -304,7 +233,7 @@ export const RichTextEditor = factory<RichTextEditorFactory>((_props) => {
 		styles,
 		unstyled,
 		vars,
-		initialConfig,
+		editor,
 		labels,
 		...others
 	} = props;
@@ -321,17 +250,16 @@ export const RichTextEditor = factory<RichTextEditorFactory>((_props) => {
 		vars,
 	});
 
-	const [composerConfig] = useState(() => createInitialConfig(initialConfig));
-
 	return (
-		<LexicalComposer initialConfig={composerConfig}>
+		<LexicalExtensionEditorComposer initialEditor={editor}>
 			<RichTextEditorRoot
+				editor={editor}
 				getStyles={getStyles}
 				labels={{ ...DEFAULT_LABELS, ...labels }}
 				unstyled={unstyled}
 				{...others}
 			/>
-		</LexicalComposer>
+		</LexicalExtensionEditorComposer>
 	);
 });
 

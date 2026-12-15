@@ -1,4 +1,4 @@
-import { INSERT_TABLE_COMMAND } from "@lexical/table";
+import { INSERT_TABLE_COMMAND, TableNode } from "@lexical/table";
 import {
 	Box,
 	type CompoundStylesApiProps,
@@ -229,7 +229,9 @@ export const RichTextEditorTableInsertControl =
 					<BuiltInControl
 						label={labels.tableInsertControlLabel}
 						active={opened}
-						disabled={disabled || state.inTable}
+						disabled={
+							disabled || state.inTable || !editor.hasNodes([TableNode])
+						}
 						classNames={resolvedClassNames}
 						styles={resolvedStyles}
 						onClick={(event) => {

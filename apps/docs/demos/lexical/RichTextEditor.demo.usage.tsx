@@ -1,14 +1,23 @@
-import { RichTextEditor } from "@mantine-bites/lexical";
+import {
+	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
+} from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 import { $initialContent, initialContentCode } from "./_content";
 
 const code = `
-import { RichTextEditor } from '@mantine-bites/lexical';
+import { RichTextEditor, starterKit, useRichTextEditor } from '@mantine-bites/lexical';
 ${initialContentCode}
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+    $initialEditorState: $initialContent,
+  });
+
   return (
-    <RichTextEditor initialConfig={{ editorState: $initialContent }}>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar sticky stickyOffset="var(--docs-header-height)">
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold />
@@ -68,8 +77,13 @@ function Demo() {
 `;
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		$initialEditorState: $initialContent,
+	});
+
 	return (
-		<RichTextEditor initialConfig={{ editorState: $initialContent }}>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar sticky stickyOffset="var(--docs-header-height)">
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.Bold />

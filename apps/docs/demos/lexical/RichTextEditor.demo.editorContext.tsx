@@ -1,13 +1,20 @@
 import { Text } from "@mantine/core";
 import {
 	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
 	useRichTextEditorContext,
 } from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 
 const code = `
 import { Text } from '@mantine/core';
-import { RichTextEditor, useRichTextEditorContext } from '@mantine-bites/lexical';
+import {
+  RichTextEditor,
+  starterKit,
+  useRichTextEditor,
+  useRichTextEditorContext,
+} from '@mantine-bites/lexical';
 
 function StatusBar() {
   const { state } = useRichTextEditorContext();
@@ -20,8 +27,12 @@ function StatusBar() {
 }
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+  });
+
   return (
-    <RichTextEditor>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold />
@@ -49,8 +60,12 @@ function StatusBar() {
 }
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+	});
+
 	return (
-		<RichTextEditor>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.Bold />

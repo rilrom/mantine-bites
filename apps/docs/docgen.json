@@ -10,13 +10,13 @@
 					"name": "React.ReactNode"
 				}
 			},
-			"initialConfig": {
+			"editor": {
 				"defaultValue": null,
-				"description": "Lexical composer config, read once on mount. <code>namespace</code> defaults to <code>'RichTextEditor'</code> and <code>onError</code> rethrows by default",
-				"name": "initialConfig",
-				"required": false,
+				"description": "Editor created with <code>useRichTextEditor</code> or <code>createRichTextEditor</code>",
+				"name": "editor",
+				"required": true,
 				"type": {
-					"name": "RichTextEditorInitialConfig"
+					"name": "LexicalEditorWithDispose"
 				}
 			},
 			"labels": {
@@ -26,24 +26,6 @@
 				"required": false,
 				"type": {
 					"name": "Partial<RichTextEditorLabels>"
-				}
-			},
-			"onImageUpload": {
-				"defaultValue": null,
-				"description": "Called for every image file that is picked with <code>RichTextEditor.ImageUpload</code>, pasted or dropped, must return a promise that resolves to the uploaded image URL or to an object with <code>src</code> and optional <code>alt</code> and <code>title</code>",
-				"name": "onImageUpload",
-				"required": false,
-				"type": {
-					"name": "(file: File) => Promise<string | ImageUploadResult>"
-				}
-			},
-			"onImageUploadError": {
-				"defaultValue": null,
-				"description": "Called when an image upload fails, the placeholder is marked with <code>data-upload-error</code> and removed 3 seconds later",
-				"name": "onImageUploadError",
-				"required": false,
-				"type": {
-					"name": "(file: File, error: unknown) => void"
 				}
 			},
 			"onSourceCodeTextSwitch": {
@@ -59,15 +41,6 @@
 				"defaultValue": null,
 				"description": "Determines whether code highlight token styles are applied to code blocks, <code>true</code> by default",
 				"name": "withCodeHighlightStyles",
-				"required": false,
-				"type": {
-					"name": "boolean"
-				}
-			},
-			"withHistory": {
-				"defaultValue": null,
-				"description": "Determines whether undo and redo history is enabled, disable it when using the collaboration plugin, <code>true</code> by default",
-				"name": "withHistory",
 				"required": false,
 				"type": {
 					"name": "boolean"
@@ -1856,20 +1829,20 @@
 			},
 			"isActive": {
 				"defaultValue": null,
-				"description": "Returns whether the control is active for the current selection",
+				"description": "Returns whether the control is active for the current selection, called in an editor read on every update so it can use <code>$</code> functions",
 				"name": "isActive",
 				"required": false,
 				"type": {
-					"name": "(state: RichTextEditorState) => boolean"
+					"name": "(state: RichTextEditorState, editor: LexicalEditor) => boolean"
 				}
 			},
 			"isDisabled": {
 				"defaultValue": null,
-				"description": "Returns whether the control is disabled, <code>RichTextEditor.Control</code> is always disabled when the editor is read only",
+				"description": "Returns whether the control is disabled, called in an editor read on every update. <code>RichTextEditor.Control</code> is always disabled when the editor is read only",
 				"name": "isDisabled",
 				"required": false,
 				"type": {
-					"name": "(state: RichTextEditorState) => boolean"
+					"name": "(state: RichTextEditorState, editor: LexicalEditor) => boolean"
 				}
 			},
 			"label": {

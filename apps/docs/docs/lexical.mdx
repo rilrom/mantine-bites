@@ -9,7 +9,7 @@ import * as demos from '../demos/lexical';
 
 ## Installation
 
-<InstallScript packages="lexical@^0.54.0 @lexical/react@^0.54.0 @lexical/rich-text@^0.54.0 @lexical/list@^0.54.0 @lexical/link@^0.54.0 @lexical/code@^0.54.0 @lexical/html@^0.54.0 @lexical/selection@^0.54.0 @lexical/utils@^0.54.0 @lexical/table@^0.54.0 @mantine-bites/lexical" />
+<InstallScript packages="lexical@^0.54.0 @lexical/react@^0.54.0 @lexical/rich-text@^0.54.0 @lexical/list@^0.54.0 @lexical/link@^0.54.0 @lexical/code@^0.54.0 @lexical/html@^0.54.0 @lexical/selection@^0.54.0 @lexical/utils@^0.54.0 @lexical/table@^0.54.0 @lexical/extension@^0.54.0 @lexical/history@^0.54.0 @mantine-bites/lexical" />
 
 After installation import package styles at the root of your application:
 
@@ -23,24 +23,84 @@ import '@mantine-bites/lexical/styles.css';
 
 `@mantine-bites/lexical` is built on top of [Lexical](https://lexical.dev/). Component and control names match [`@mantine/tiptap`](https://mantine.dev/x/tiptap/), see the [migration guide](#migrating-from-mantinetiptap) if you are switching.
 
+Create the editor with `useRichTextEditor` and pass it to `RichTextEditor`. The component renders the controls and the content, and the features come from the [extensions](#extensions) of the editor.
+
 <Demo data={demos.usage} />
 
-## Initial config
+## Editor options
 
-Use `initialConfig` to pass options to Lexical's [`LexicalComposer`](https://lexical.dev/docs/react/plugins). It is read once on mount.
+`useRichTextEditor` reads its options once on mount and disposes the editor on unmount.
 
-| Option        | Description                                                                |
-| ------------- | -------------------------------------------------------------------------- |
-| `editorState` | Initial content, a serialized state or a function that creates nodes       |
-| `editable`    | Set to `false` to start in read only mode                                  |
-| `nodes`       | Custom nodes, added to the default nodes                                   |
-| `theme`       | Lexical theme classes, merged over the default theme                       |
-| `namespace`   | Defaults to `'RichTextEditor'`                                             |
-| `onError`     | Rethrows the error by default                                              |
+| Option                | Description                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `extensions`          | [Lexical extensions](https://lexical.dev/docs/extensions/intro) that provide the features, required |
+| `$initialEditorState` | Initial content, a serialized state or a function that creates nodes                     |
+| `editable`            | Set to `false` to start in read only mode                                                |
+| `nodes`               | Custom nodes, added to the nodes of the extensions                                       |
+| `theme`               | Lexical theme classes, merged over the default theme                                     |
+| `html`                | Overrides for HTML import and export                                                     |
+| `namespace`           | Defaults to `'RichTextEditor'`                                                           |
+| `onError`             | Rethrows the error by default                                                            |
+
+Use `createRichTextEditor` to create an editor outside of React. It takes the same options, and you have to call `editor.dispose()` when the editor is no longer needed.
+
+An editor can only be rendered by one `RichTextEditor` at a time. Editors created with `createEditor` or `LexicalComposer` are not supported.
+
+## Extensions
+
+`starterKit()` adds everything the built-in controls need. Set an option to `false` to leave a feature out, or to an object to configure it.
+
+```tsx
+import { RichTextEditor, starterKit, useRichTextEditor } from '@mantine-bites/lexical';
+
+const editor = useRichTextEditor({
+  extensions: [
+    starterKit({
+      table: false,
+      link: { validateUrl: (url) => url.startsWith('https://') },
+    }),
+  ],
+});
+```
+
+| Option           | Extension                 | Package                  | Configurable |
+| ---------------- | ------------------------- | ------------------------ | ------------ |
+| `code`           | `CodeExtension`           | `@lexical/code`          | No           |
+| `details`        | `DetailsExtension`        | `@mantine-bites/lexical` | No           |
+| `history`        | `HistoryExtension`        | `@lexical/history`       | Yes          |
+| `horizontalRule` | `HorizontalRuleExtension` | `@lexical/extension`     | No           |
+| `image`          | `ImageExtension`          | `@mantine-bites/lexical` | Yes          |
+| `link`           | `LinkExtension`           | `@lexical/link`          | Yes          |
+| `list`           | `ListExtension`           | `@lexical/list`          | Yes          |
+| `table`          | `TableExtension`          | `@lexical/table`         | Yes          |
+| `taskList`       | `CheckListExtension`      | `@lexical/list`          | Yes          |
+
+Setting `list` to `false` also leaves out task lists. `RichTextExtension` from `@lexical/rich-text` is always included. To choose every extension yourself, leave out `starterKit()` and list them in `extensions`. Controls are disabled when the extension they need is missing.
+
+Set `history: false` when using the collaboration plugin, which manages its own history.
+
+### Custom extensions
+
+Use Lexical's `defineExtension` to add your own nodes, commands and listeners.
+
+```tsx
+import { defineExtension } from 'lexical';
+import { MentionNode, registerMentions } from './mentions';
+
+const MentionExtension = defineExtension({
+  name: 'my-app/mention',
+  nodes: [MentionNode],
+  register: (editor) => registerMentions(editor),
+});
+
+const editor = useRichTextEditor({
+  extensions: [starterKit(), MentionExtension],
+});
+```
 
 ## Reading content
 
-Use Lexical's `OnChangePlugin` to read the content as it changes. To save it, store `JSON.stringify(editorState)` and pass the string back as `initialConfig.editorState`.
+Use Lexical's `OnChangePlugin` to read the content as it changes. To save it, store `JSON.stringify(editorState)` and pass the string back as `$initialEditorState`.
 
 <Demo data={demos.onChange} />
 
@@ -48,25 +108,25 @@ Use Lexical's `OnChangePlugin` to read the content as it changes. To save it, st
 
 Use [`@lexical/html`](https://lexical.dev/docs/packages/lexical-html) to load content from HTML with `$generateNodesFromDOM` and export it with `$generateHtmlFromNodes`.
 
-Load HTML in an effect rather than in `initialConfig.editorState`, because `DOMParser` is not available during server rendering.
+Load HTML in an effect rather than in `$initialEditorState`, because `DOMParser` is not available during server rendering.
 
 <Demo data={demos.html} />
 
 ## Plugins
 
-Any child of `RichTextEditor` can be a [Lexical plugin](https://lexical.dev/docs/react/plugins). History, list, check list, link, horizontal rule and table plugins are already included.
+Any child of `RichTextEditor` can be a [Lexical React plugin](https://lexical.dev/docs/react/plugins), such as `OnChangePlugin`.
 
-Set `withHistory={false}` when using the collaboration plugin, which manages its own history.
+Do not render the plugin of a feature that is already added by an extension. For example, `TablePlugin` and `RichTextPlugin` throw when they are used with `starterKit()`.
 
 ## Editor context
 
-Use `useRichTextEditorContext` in any child of `RichTextEditor` to access the Lexical `editor` and the `state` of the current selection.
+Use `useRichTextEditorContext` in any child of `RichTextEditor` to access the `editor` and the `state` of the current selection.
 
 <Demo data={demos.editorContext} />
 
 ## Read only
 
-Set `initialConfig.editable` to `false` to start in read only mode, and call `editor.setEditable` to change it later. All controls are disabled while the editor is read only.
+Set `editable` to `false` to start in read only mode, and call `editor.setEditable` to change it later. All controls are disabled while the editor is read only.
 
 <Demo data={demos.readOnly} />
 
@@ -114,9 +174,9 @@ The other table controls are enabled when the selection is inside a table. Drag 
 
 ## Image upload
 
-Set `onImageUpload` to upload images that are picked with `RichTextEditor.ImageUpload`, pasted or dropped. It receives the `File` and must return a promise with the image URL, or an object with `src` and optional `alt` and `title`.
+Set `onImageUpload` in the `image` option of `starterKit` to upload images that are picked with `RichTextEditor.ImageUpload`, pasted or dropped. It receives the `File` and must return a promise with the image URL, or an object with `src` and optional `alt` and `title`.
 
-A preview is shown during the upload. If the promise rejects, `onImageUploadError` is called and the preview is removed after 3 seconds.
+A preview is shown during the upload. If the promise rejects, `onImageUploadError` is called and the preview is removed after 3 seconds. Both functions are read once on mount, so they cannot rely on props or state that change later.
 
 <Demo data={demos.imageUpload} />
 
@@ -146,7 +206,7 @@ Spaces are marked with the [CSS Custom Highlight API](https://developer.mozilla.
 
 ## Code highlighting
 
-Code blocks are not highlighted by default. Install `@lexical/code-prism` and call `registerCodeHighlighting` in a plugin to highlight them.
+Code blocks are not highlighted by default. Install `@lexical/code-prism` and add `CodePrismExtension` to highlight them.
 
 Tokens are styled with Mantine colors. Set `withCodeHighlightStyles={false}` to use your own styles.
 
@@ -154,7 +214,22 @@ Tokens are styled with Mantine colors. Set `withCodeHighlightStyles={false}` to 
 
 ## Custom controls
 
-Use `createControl` to build a control with its own icon and label. `operation` receives the Lexical editor and the current selection state. Add `isActive` and `isDisabled` to derive the control's status from that state.
+Use `createControl` to build a control with its own icon and label. `operation` receives the Lexical editor and the current selection state. Add `isActive` and `isDisabled` to derive the control's status.
+
+`isActive` and `isDisabled` receive the state and the editor. They run inside an editor read after every update, so they can check for your own nodes.
+
+```tsx
+const MentionControl = createControl({
+  label: 'Mention',
+  icon: IconAt,
+  isActive: () => {
+    const selection = $getSelection();
+    return $isRangeSelection(selection) && $isMentionNode(selection.anchor.getNode());
+  },
+  isDisabled: (state, editor) => !editor.hasNodes([MentionNode]),
+  operation: (editor) => editor.dispatchCommand(INSERT_MENTION_COMMAND, undefined),
+});
+```
 
 For full control over the button, render `RichTextEditor.Control` with your own `onClick`.
 
@@ -168,7 +243,7 @@ Use `labels` to localize the controls. Labels you leave out fall back to `DEFAUL
 
 ## Custom nodes in other editors
 
-To render saved details blocks or images in a Lexical editor without `RichTextEditor`, register `RICH_TEXT_EDITOR_NODES` and pass `RICH_TEXT_EDITOR_THEME` as the theme. If that editor is editable, also call `registerDetails(editor)` and `registerImages(editor, { onImageUpload })`.
+To render saved details blocks or images in a Lexical editor without `RichTextEditor`, add `DetailsExtension` and `ImageExtension` to its extensions. If the editor is not built from extensions, register `RICH_TEXT_EDITOR_NODES` and pass `RICH_TEXT_EDITOR_THEME` as the theme. If it is also editable, call `registerDetails(editor)` and `registerImages(editor, { onImageUpload })`.
 
 ## Migrating from @mantine/tiptap
 
@@ -176,28 +251,30 @@ Toolbar and content JSX moves over unchanged in most projects. Static components
 
 ### Editor setup
 
-Remove the `@mantine/tiptap` and `@tiptap/*` packages, then follow the [installation](#installation) steps. `RichTextEditor` creates the editor itself, so delete `useEditor` and the `editor` prop.
+Remove the `@mantine/tiptap` and `@tiptap/*` packages, then follow the [installation](#installation) steps. Replace `useEditor` with `useRichTextEditor`, and `StarterKit` with `starterKit()`.
 
 ```tsx
 // Before
 const editor = useEditor({ extensions: [StarterKit, Link], content });
 
-<RichTextEditor editor={editor}>{/* ... */}</RichTextEditor>
-
 // After
-<RichTextEditor initialConfig={{ editorState }}>{/* ... */}</RichTextEditor>
+const editor = useRichTextEditor({ extensions: [starterKit()], $initialEditorState });
+
+<RichTextEditor editor={editor}>{/* ... */}</RichTextEditor>
 ```
 
 ### Extensions
 
-Extensions behind the built-in controls are no longer needed. These ones have a replacement.
+`starterKit()` covers the extensions behind the built-in controls, including links, tables, task lists, details and images. These ones have a different replacement.
 
-| Tiptap extension                   | Replacement                                                     |
-| ---------------------------------- | --------------------------------------------------------------- |
-| `Placeholder`                      | `placeholder` on `RichTextEditor.Content`                       |
-| `getUploadImageExtension`          | `onImageUpload` and `onImageUploadError` on `RichTextEditor`    |
-| `CodeBlockLowlight`                | `@lexical/code-prism`, see [code highlighting](#code-highlighting) |
-| Custom extensions                  | A custom node in `initialConfig.nodes`, or a [plugin](#plugins) |
+| Tiptap extension                   | Replacement                                                        |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `StarterKit.configure()`           | Options of [`starterKit()`](#extensions)                           |
+| `Link.configure()`                 | `starterKit({ link: { validateUrl, attributes } })`                |
+| `Placeholder`                      | `placeholder` on `RichTextEditor.Content`                          |
+| `getUploadImageExtension`          | `starterKit({ image: { onImageUpload, onImageUploadError } })`     |
+| `CodeBlockLowlight`                | `CodePrismExtension`, see [code highlighting](#code-highlighting)  |
+| Custom extensions                  | A [custom extension](#custom-extensions) or a [plugin](#plugins)   |
 
 ### Editor options
 
@@ -205,7 +282,7 @@ Extensions behind the built-in controls are no longer needed. These ones have a 
 | ------------------- | --------------------------------------------------------------------------------- |
 | `content` (HTML)    | See [HTML content](#html-content)                                                 |
 | `content` (JSON)    | Not compatible. Export it to HTML with Tiptap, then load the HTML                 |
-| `editable`          | `initialConfig.editable`, or `editor.setEditable()` at runtime                    |
+| `editable`          | `editable`, or `editor.setEditable()` at runtime                                  |
 | `onUpdate`          | `OnChangePlugin` from `@lexical/react`                                            |
 | `onFocus`, `onBlur` | `editor.registerCommand()` with `FOCUS_COMMAND` and `BLUR_COMMAND`                |
 | `autofocus`         | `AutoFocusPlugin` from `@lexical/react`                                           |
@@ -213,7 +290,7 @@ Extensions behind the built-in controls are no longer needed. These ones have a 
 
 ### Editor methods
 
-`editor` and `state` come from `useRichTextEditorContext`.
+`editor` is returned by `useRichTextEditor`. `state` comes from `useRichTextEditorContext`.
 
 | Tiptap                                      | Lexical                                                |
 | ------------------------------------------- | ------------------------------------------------------ |
@@ -252,7 +329,7 @@ createControl({
 
 Rename the `Typography` Styles API selector to `typography`. The static class changes from `.mantine-RichTextEditor-Typography` to `.mantine-RichTextEditor-typography`.
 
-Details blocks are styled with the `details`, `detailsSummary`, `detailsToggle` and `detailsContent` keys of `initialConfig.theme`.
+Details blocks are styled with the `details`, `detailsSummary`, `detailsToggle` and `detailsContent` keys of `theme`.
 
 ### Behaviour differences
 

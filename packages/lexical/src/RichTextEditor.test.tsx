@@ -1,5 +1,12 @@
+import { getPeerDependencyFromEditor } from "@lexical/extension";
+import { HistoryExtension } from "@lexical/history";
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from "@lexical/html";
-import { $createAutoLinkNode } from "@lexical/link";
+import {
+	$createAutoLinkNode,
+	LinkExtension,
+	TOGGLE_LINK_COMMAND,
+} from "@lexical/link";
+import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import {
 	$createTableNodeWithDimensions,
 	$createTableSelectionFrom,
@@ -13,6 +20,7 @@ import { render, screen, tests } from "@mantine-tests/core";
 import { act, render as renderWithProvider } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import {
+	$create,
 	$createLineBreakNode,
 	$createNodeSelection,
 	$createParagraphNode,
@@ -23,16 +31,21 @@ import {
 	$isNodeSelection,
 	$isRangeSelection,
 	$setSelection,
+	configExtension,
 	DELETE_CHARACTER_COMMAND,
+	defineExtension,
 	INSERT_PARAGRAPH_COMMAND,
 	KEY_ARROW_DOWN_COMMAND,
 	KEY_ARROW_UP_COMMAND,
 	type LexicalEditor,
+	type LexicalEditorWithDispose,
 	type LexicalNode,
 	PASTE_COMMAND,
 	REDO_COMMAND,
+	TextNode,
 	UNDO_COMMAND,
 } from "lexical";
+import { Activity, StrictMode } from "react";
 import {
 	$createDetailsContentNode,
 	$createDetailsNode,
@@ -42,10 +55,13 @@ import {
 	$isDetailsNode,
 	$isDetailsSummaryNode,
 	createControl,
+	createRichTextEditor,
 	DEFAULT_LABELS,
 	type DetailsContentNode,
 	type DetailsSummaryNode,
 	INSERT_IMAGE_COMMAND,
+	RICH_TEXT_EDITOR_NODES,
+	RICH_TEXT_EDITOR_THEME,
 	RichTextEditor,
 	type RichTextEditorContentProps,
 	type RichTextEditorContentStylesNames,
@@ -53,53 +69,56 @@ import {
 	type RichTextEditorControlStylesNames,
 	type RichTextEditorControlsGroupProps,
 	type RichTextEditorControlsGroupStylesNames,
+	type RichTextEditorOptions,
 	type RichTextEditorProps,
 	type RichTextEditorStylesNames,
 	type RichTextEditorToolbarProps,
 	type RichTextEditorToolbarStylesNames,
+	type StarterKitOptions,
+	starterKit,
 	UPLOAD_IMAGES_COMMAND,
-	useRichTextEditorContext,
+	useRichTextEditor,
 } from "./index.js";
 
+function createTestEditor(options?: Partial<RichTextEditorOptions>) {
+	return createRichTextEditor({ extensions: [starterKit()], ...options });
+}
+
 const defaultProps: RichTextEditorProps = {
+	editor: createTestEditor(),
 	children: <RichTextEditor.Content />,
 };
 
-function EditorRef({
-	onEditor,
-}: {
-	onEditor: (editor: LexicalEditor) => void;
-}) {
-	const { editor } = useRichTextEditorContext();
-	onEditor(editor);
-	return null;
-}
-
 function renderEditor(
 	toolbar: React.ReactNode,
-	props?: Partial<RichTextEditorProps>,
+	{
+		options,
+		...props
+	}: Partial<RichTextEditorProps> & {
+		options?: Partial<RichTextEditorOptions>;
+	} = {},
 ) {
-	let editor: LexicalEditor | null = null;
+	const editor = createTestEditor(options);
 
 	const result = render(
-		<RichTextEditor {...props}>
+		<RichTextEditor editor={editor} {...props}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>{toolbar}</RichTextEditor.ControlsGroup>
 			</RichTextEditor.Toolbar>
 			<RichTextEditor.Content data-testid="content" />
-			<EditorRef
-				onEditor={(value) => {
-					editor = value;
-				}}
-			/>
 		</RichTextEditor>,
 	);
 
-	if (!editor) {
-		throw new Error("Editor was not created");
-	}
+	return { ...result, editor };
+}
 
-	return { ...result, editor: editor as LexicalEditor };
+function renderImageEditor(
+	toolbar: React.ReactNode,
+	image: Exclude<StarterKitOptions["image"], false>,
+) {
+	return renderEditor(toolbar, {
+		options: { extensions: [starterKit({ image })] },
+	});
 }
 
 async function updateEditor(editor: LexicalEditor, update: () => void) {
@@ -320,7 +339,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 	it("renders the placeholder when the editor is empty", () => {
 		render(
-			<RichTextEditor>
+			<RichTextEditor editor={createTestEditor()}>
 				<RichTextEditor.Content placeholder="Start typing" />
 			</RichTextEditor>,
 		);
@@ -469,7 +488,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 		renderWithProvider(
 			<MantineProvider theme={theme}>
-				<RichTextEditor>
+				<RichTextEditor editor={createTestEditor()}>
 					<RichTextEditor.Toolbar>
 						<RichTextEditor.Link />
 					</RichTextEditor.Toolbar>
@@ -584,7 +603,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 		unmount();
 
 		renderEditor(<RichTextEditor.InvisibleCharacters />, {
-			initialConfig: { editable: false },
+			options: { editable: false },
 		});
 		expect(
 			screen.getByRole("button", { name: "Toggle invisible characters" }),
@@ -670,7 +689,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 	it("disables controls when the editor is not editable", () => {
 		renderEditor(<RichTextEditor.Bold />, {
-			initialConfig: { editable: false },
+			options: { editable: false },
 		});
 
 		expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
@@ -709,7 +728,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 	it("sets data-sticky and offset on a sticky toolbar", () => {
 		render(
-			<RichTextEditor>
+			<RichTextEditor editor={createTestEditor()}>
 				<RichTextEditor.Toolbar
 					sticky
 					stickyOffset={60}
@@ -785,33 +804,14 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 		expect(unlink).toBeDisabled();
 	});
 
-	it("disables undo when history is turned off", async () => {
-		let editor: LexicalEditor | null = null;
-
-		const tree = (withHistory: boolean) => (
-			<RichTextEditor withHistory={withHistory}>
-				<RichTextEditor.Undo />
-				<RichTextEditor.Content data-testid="content" />
-				<EditorRef
-					onEditor={(value) => {
-						editor = value;
-					}}
-				/>
-			</RichTextEditor>
-		);
-
-		const { rerender } = renderWithProvider(tree(true), {
-			wrapper: MantineProvider,
+	it("disables undo when history is left out", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Undo />, {
+			options: { extensions: [starterKit({ history: false })] },
 		});
-		await fillAndSelect(editor as unknown as LexicalEditor, "Hello");
-		await fillAndSelect(editor as unknown as LexicalEditor, "Hello again");
+		await fillAndSelect(editor, "Hello");
+		await fillAndSelect(editor, "Hello again");
 
-		const undo = screen.getByRole("button", { name: "Undo" });
-		expect(undo).not.toBeDisabled();
-
-		rerender(tree(false));
-
-		expect(undo).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
 	});
 
 	it("closes the link editor when popoverProps has onChange", async () => {
@@ -1448,7 +1448,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 			).toBeDisabled();
 			unmount();
 
-			renderEditor(
+			renderImageEditor(
 				<>
 					<RichTextEditor.ImageUpload />
 					<RichTextEditor.SourceCode />
@@ -1465,7 +1465,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 		});
 
 		it("opens the file picker and passes the accept prop to it", async () => {
-			const { container } = renderEditor(
+			const { container } = renderImageEditor(
 				<RichTextEditor.ImageUpload accept="image/png" />,
 				{ onImageUpload: async () => "/uploaded.png" },
 			);
@@ -1483,7 +1483,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 		it("shows a placeholder while uploading and inserts the uploaded image", async () => {
 			const upload = deferred<string>();
 			const onImageUpload = jest.fn(() => upload.promise);
-			const { editor, container } = renderEditor(
+			const { editor, container } = renderImageEditor(
 				<RichTextEditor.ImageUpload />,
 				{ onImageUpload },
 			);
@@ -1524,7 +1524,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 		it("settles a placeholder that is deleted during the upload and restored by undo", async () => {
 			const upload = deferred<string>();
-			const { editor } = renderEditor(null, {
+			const { editor } = renderImageEditor(null, {
 				onImageUpload: () => upload.promise,
 			});
 			await fillAndCollapse(editor, "Hello");
@@ -1549,7 +1549,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 		it("settles a placeholder when undo restores its uploading state", async () => {
 			const upload = deferred<string>();
-			const { editor } = renderEditor(null, {
+			const { editor } = renderImageEditor(null, {
 				onImageUpload: () => upload.promise,
 			});
 			await fillAndCollapse(editor, "Hello");
@@ -1577,7 +1577,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 		it("removes a failed placeholder that undo restores after its removal", async () => {
 			jest.useFakeTimers({ doNotFake: ["queueMicrotask", "nextTick"] });
-			const { editor } = renderEditor(null, {
+			const { editor } = renderImageEditor(null, {
 				onImageUpload: () => Promise.reject(new Error("Upload failed")),
 			});
 			await fillAndCollapse(editor, "Hello");
@@ -1599,7 +1599,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 		});
 
 		it("sets alt and title from an object upload result", async () => {
-			const { editor } = renderEditor(null, {
+			const { editor } = renderImageEditor(null, {
 				onImageUpload: async () => ({
 					src: "/cat.png",
 					alt: "A cat",
@@ -1628,7 +1628,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 			jest.useFakeTimers({ doNotFake: ["queueMicrotask", "nextTick"] });
 			const error = new Error("Upload failed");
 			const onImageUploadError = jest.fn();
-			const { editor } = renderEditor(null, {
+			const { editor } = renderImageEditor(null, {
 				onImageUpload: () => Promise.reject(error),
 				onImageUploadError,
 			});
@@ -1662,7 +1662,7 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 
 		it("uploads pasted image files and leaves other pastes alone", async () => {
 			const onImageUpload = jest.fn(async () => "/pasted.png");
-			const { editor } = renderEditor(null, { onImageUpload });
+			const { editor } = renderImageEditor(null, { onImageUpload });
 			await fillAndCollapse(editor, "Hello");
 
 			const paste = (files: File[]) => {
@@ -1824,10 +1824,306 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 	});
 });
 
+function EditorOwner({
+	onEditor,
+	options,
+	children,
+}: {
+	onEditor: (editor: LexicalEditorWithDispose) => void;
+	options?: Partial<RichTextEditorOptions>;
+	children?: React.ReactNode;
+}) {
+	const editor = useRichTextEditor({ extensions: [starterKit()], ...options });
+	onEditor(editor);
+
+	return (
+		<RichTextEditor editor={editor}>
+			<RichTextEditor.Bold />
+			<RichTextEditor.Content data-testid="content" />
+			{children}
+		</RichTextEditor>
+	);
+}
+
+async function waitForDisposal() {
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 5));
+	});
+}
+
+describe("@mantine-bites/lexical/useRichTextEditor", () => {
+	it("keeps the editor working in strict mode and disposes it on unmount", async () => {
+		const disposed = jest.fn();
+		const handleChange = jest.fn();
+		const Tracked = defineExtension({
+			name: "test/Tracked",
+			register: () => disposed,
+		});
+		let editor = defaultProps.editor;
+
+		const { unmount } = renderWithProvider(
+			<StrictMode>
+				<MantineProvider>
+					<EditorOwner
+						onEditor={(value) => {
+							editor = value;
+						}}
+						options={{ extensions: [starterKit(), Tracked] }}
+					>
+						<OnChangePlugin onChange={handleChange} />
+					</EditorOwner>
+				</MantineProvider>
+			</StrictMode>,
+		);
+
+		await waitForDisposal();
+		expect(disposed).not.toHaveBeenCalled();
+
+		await fillAndSelect(editor, "Hello");
+		await userEvent.click(screen.getByRole("button", { name: "Bold" }));
+		expect(contentElement().querySelector("strong")).toHaveTextContent("Hello");
+		expect(handleChange).toHaveBeenCalled();
+
+		unmount();
+		await waitForDisposal();
+		expect(disposed).toHaveBeenCalledTimes(1);
+	});
+
+	it("restores the content in a new editor when a hidden Activity is shown again", async () => {
+		let editor = defaultProps.editor;
+		const tree = (mode: "visible" | "hidden") => (
+			<Activity mode={mode}>
+				<EditorOwner
+					onEditor={(value) => {
+						editor = value;
+					}}
+				/>
+			</Activity>
+		);
+
+		const { rerender } = renderWithProvider(tree("visible"), {
+			wrapper: MantineProvider,
+		});
+		await fillAndSelect(editor, "Hello");
+		const first = editor;
+
+		rerender(tree("hidden"));
+		await waitForDisposal();
+		rerender(tree("visible"));
+		await waitForDisposal();
+
+		expect(editor).not.toBe(first);
+		expect(contentElement()).toHaveTextContent("Hello");
+
+		await fillAndSelect(editor, "Hello again");
+		await userEvent.click(screen.getByRole("button", { name: "Bold" }));
+		expect(contentElement().querySelector("strong")).toHaveTextContent(
+			"Hello again",
+		);
+	});
+});
+
+describe("@mantine-bites/lexical/createRichTextEditor", () => {
+	it("registers every node of RICH_TEXT_EDITOR_NODES with the starter kit", () => {
+		const nodes = RICH_TEXT_EDITOR_NODES.filter(
+			(node) => typeof node === "function",
+		);
+
+		expect(nodes).toHaveLength(RICH_TEXT_EDITOR_NODES.length);
+		expect(createTestEditor().hasNodes(nodes)).toBe(true);
+	});
+
+	it("merges themes over the default theme without changing it", () => {
+		const Themed = defineExtension({
+			name: "test/Themed",
+			theme: {
+				table: "extension-table",
+				list: { checklist: "extension-list" },
+			},
+		});
+		const defaults = JSON.stringify(RICH_TEXT_EDITOR_THEME);
+		const { theme } = createTestEditor({
+			extensions: [starterKit(), Themed],
+			theme: { link: "custom-link", text: { underline: "custom-underline" } },
+		})._config;
+
+		expect(theme.table).toBe("extension-table");
+		expect(theme.list).toEqual({
+			...RICH_TEXT_EDITOR_THEME.list,
+			checklist: "extension-list",
+		});
+		expect(theme.link).toBe("custom-link");
+		expect(theme.text).toEqual({
+			...RICH_TEXT_EDITOR_THEME.text,
+			underline: "custom-underline",
+		});
+		expect(JSON.stringify(RICH_TEXT_EDITOR_THEME)).toBe(defaults);
+		expect(createTestEditor()._config.theme).toEqual(RICH_TEXT_EDITOR_THEME);
+	});
+
+	it("configures the link extension from the starter kit and from configExtension", async () => {
+		const { editor } = renderEditor(null, {
+			options: {
+				extensions: [
+					starterKit({
+						link: { validateUrl: (url) => url.startsWith("https") },
+					}),
+					configExtension(LinkExtension, { attributes: { rel: "nofollow" } }),
+				],
+			},
+		});
+		await fillAndSelect(editor, "Hello");
+
+		await act(async () => {
+			editor.dispatchCommand(TOGGLE_LINK_COMMAND, "http://example.com");
+		});
+		expect(contentElement().querySelector("a")).toBeNull();
+
+		await act(async () => {
+			editor.dispatchCommand(TOGGLE_LINK_COMMAND, "https://example.com");
+		});
+		expect(contentElement().querySelector("a")).toHaveAttribute(
+			"rel",
+			"nofollow",
+		);
+	});
+
+	it("disables the controls of extensions that are left out", async () => {
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.Bold />
+				<RichTextEditor.H1 />
+				<RichTextEditor.BulletList />
+				<RichTextEditor.OrderedList />
+				<RichTextEditor.TaskList />
+				<RichTextEditor.Link />
+				<RichTextEditor.Hr />
+				<RichTextEditor.TableInsert />
+				<RichTextEditor.CodeBlock />
+				<RichTextEditor.Details />
+				<RichTextEditor.ImageUpload />
+			</>,
+			{
+				options: {
+					extensions: [
+						starterKit({
+							code: false,
+							details: false,
+							horizontalRule: false,
+							image: false,
+							link: false,
+							list: false,
+							table: false,
+						}),
+					],
+				},
+			},
+		);
+		await fillAndSelect(editor, "Hello");
+
+		const enabled = screen
+			.getAllByRole("button")
+			.filter((button) => !button.hasAttribute("disabled"))
+			.map((button) => button.getAttribute("aria-label"));
+		expect(enabled).toEqual([
+			DEFAULT_LABELS.boldControlLabel,
+			DEFAULT_LABELS.h1ControlLabel,
+		]);
+	});
+
+	it("disables only task lists when taskList is left out", () => {
+		renderEditor(
+			<>
+				<RichTextEditor.BulletList />
+				<RichTextEditor.TaskList />
+			</>,
+			{ options: { extensions: [starterKit({ taskList: false })] } },
+		);
+
+		expect(
+			screen.getByRole("button", {
+				name: DEFAULT_LABELS.bulletListControlLabel,
+			}),
+		).not.toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: DEFAULT_LABELS.tasksControlLabel }),
+		).toBeDisabled();
+	});
+
+	it("keeps undo enabled when an editor with history is rendered again", async () => {
+		const { editor, unmount } = renderEditor(<RichTextEditor.Undo />);
+		await fillAndSelect(editor, "Hello");
+		await fillAndSelect(editor, "Hello again");
+		unmount();
+
+		expect(
+			getPeerDependencyFromEditor<typeof HistoryExtension>(
+				editor,
+				HistoryExtension.name,
+			)?.output.canUndo.peek(),
+		).toBe(true);
+		renderEditor(<RichTextEditor.Undo />, { editor });
+		expect(screen.getByRole("button", { name: "Undo" })).not.toBeDisabled();
+	});
+
+	it("updates a custom control when the selection enters a custom inline node", async () => {
+		class MentionNode extends TextNode {
+			$config() {
+				return this.config("test-mention", { extends: TextNode });
+			}
+		}
+		const Mention = defineExtension({
+			name: "test/Mention",
+			nodes: [MentionNode],
+		});
+		const MentionControl = createControl({
+			label: "Mention",
+			icon: () => null,
+			isActive: () => {
+				const selection = $getSelection();
+				return (
+					$isRangeSelection(selection) &&
+					selection.anchor.getNode() instanceof MentionNode
+				);
+			},
+			isDisabled: (_, editor) => !editor.hasNodes([MentionNode]),
+			operation: () => {},
+		});
+
+		const { editor, unmount } = renderEditor(<MentionControl />, {
+			options: { extensions: [starterKit(), Mention] },
+		});
+		const control = screen.getByRole("button", { name: "Mention" });
+
+		await updateEditor(editor, () => {
+			const paragraph = $paragraph("Hello ").append($create(MentionNode));
+			$getRoot().clear().append(paragraph);
+			(paragraph.getLastChild() as TextNode).setTextContent("@sam");
+			paragraph.getFirstChild()?.selectStart();
+		});
+		expect(control).toHaveAttribute("aria-pressed", "false");
+
+		await updateEditor(editor, () => {
+			const paragraph = $getRoot().getFirstChild();
+
+			if ($isElementNode(paragraph)) {
+				(paragraph.getLastChild() as TextNode).select(2, 2);
+			}
+		});
+		expect(control).toHaveAttribute("aria-pressed", "true");
+		unmount();
+
+		renderEditor(<MentionControl />);
+		expect(screen.getByRole("button", { name: "Mention" })).toBeDisabled();
+	});
+});
+
 function withEditor<P extends object>(Component: React.ComponentType<P>) {
 	return function Wrapped(props: P) {
+		const editor = useRichTextEditor({ extensions: [starterKit()] });
+
 		return (
-			<RichTextEditor>
+			<RichTextEditor editor={editor}>
 				<Component {...props} />
 			</RichTextEditor>
 		);

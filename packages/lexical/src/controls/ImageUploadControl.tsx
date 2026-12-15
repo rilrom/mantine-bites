@@ -1,3 +1,4 @@
+import { getPeerDependencyFromEditor } from "@lexical/extension";
 import {
 	type CompoundStylesApiProps,
 	type Factory,
@@ -6,6 +7,7 @@ import {
 	useResolvedStylesApi,
 } from "@mantine/core";
 import { useRef } from "react";
+import { ImageExtension } from "../extensions/ImageExtension.js";
 import { PhotoIcon } from "../icons.js";
 import { useRichTextEditorContext } from "../RichTextEditor.context.js";
 import classes from "../RichTextEditor.module.css";
@@ -53,8 +55,11 @@ export const RichTextEditorImageUploadControl =
 			onClick,
 			...others
 		} = props;
-		const { editor, labels, getStyles, onImageUpload } =
-			useRichTextEditorContext();
+		const { editor, labels, getStyles } = useRichTextEditorContext();
+		const images = getPeerDependencyFromEditor<typeof ImageExtension>(
+			editor,
+			ImageExtension.name,
+		);
 		const inputRef = useRef<HTMLInputElement>(null);
 
 		const { resolvedClassNames, resolvedStyles } =
@@ -68,7 +73,7 @@ export const RichTextEditorImageUploadControl =
 			<>
 				<BuiltInControl
 					label={labels.imageUploadControlLabel}
-					disabled={disabled || !onImageUpload}
+					disabled={disabled || !images?.config.onImageUpload}
 					classNames={resolvedClassNames}
 					styles={resolvedStyles}
 					onClick={(event) => {

@@ -1,12 +1,20 @@
-import { RichTextEditor } from "@mantine-bites/lexical";
+import {
+	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
+} from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 
 const code = `
-import { RichTextEditor } from '@mantine-bites/lexical';
+import { RichTextEditor, starterKit, useRichTextEditor } from '@mantine-bites/lexical';
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+  });
+
   return (
-    <RichTextEditor>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Link initialExternal />
@@ -21,8 +29,12 @@ function Demo() {
 `;
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+	});
+
 	return (
-		<RichTextEditor>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.Link initialExternal />

@@ -1,6 +1,10 @@
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { Code } from "@mantine/core";
-import { RichTextEditor } from "@mantine-bites/lexical";
+import {
+	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
+} from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 import { $getRoot, type EditorState } from "lexical";
 import { useCallback, useState } from "react";
@@ -8,11 +12,14 @@ import { useCallback, useState } from "react";
 const code = `
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { Code } from '@mantine/core';
-import { RichTextEditor } from '@mantine-bites/lexical';
+import { RichTextEditor, starterKit, useRichTextEditor } from '@mantine-bites/lexical';
 import { $getRoot, type EditorState } from 'lexical';
 import { useCallback, useState } from 'react';
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+  });
   const [text, setText] = useState('');
   const handleChange = useCallback(
     (editorState: EditorState) =>
@@ -22,7 +29,7 @@ function Demo() {
 
   return (
     <>
-      <RichTextEditor>
+      <RichTextEditor editor={editor}>
         <RichTextEditor.Toolbar>
           <RichTextEditor.ControlsGroup>
             <RichTextEditor.Bold />
@@ -42,6 +49,9 @@ function Demo() {
 `;
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+	});
 	const [text, setText] = useState("");
 	const handleChange = useCallback(
 		(editorState: EditorState) =>
@@ -51,7 +61,7 @@ function Demo() {
 
 	return (
 		<>
-			<RichTextEditor>
+			<RichTextEditor editor={editor}>
 				<RichTextEditor.Toolbar>
 					<RichTextEditor.ControlsGroup>
 						<RichTextEditor.Bold />

@@ -1,5 +1,6 @@
 import type { LexicalEditor } from "lexical";
 import type { RichTextEditorControlProps } from "../components/RichTextEditorControl.js";
+import { useControlStatus } from "../hooks/useControlStatus.js";
 import type { RichTextEditorState } from "../hooks/useRichTextEditorState.js";
 import type { RichTextEditorIcon } from "../icons.js";
 import type { RichTextEditorLabels } from "../labels.js";
@@ -23,10 +24,10 @@ export interface CreateControlOptions {
 	label: RichTextEditorStringLabel | (string & {});
 	/** Default icon of the control */
 	icon: RichTextEditorIcon;
-	/** Returns whether the control is active for the current selection */
-	isActive?: (state: RichTextEditorState) => boolean;
-	/** Returns whether the control is disabled, `RichTextEditor.Control` is always disabled when the editor is read only */
-	isDisabled?: (state: RichTextEditorState) => boolean;
+	/** Returns whether the control is active for the current selection, called in an editor read on every update so it can use `$` functions */
+	isActive?: (state: RichTextEditorState, editor: LexicalEditor) => boolean;
+	/** Returns whether the control is disabled, called in an editor read on every update. `RichTextEditor.Control` is always disabled when the editor is read only */
+	isDisabled?: (state: RichTextEditorState, editor: LexicalEditor) => boolean;
 	/** Called when the control is clicked */
 	operation: (editor: LexicalEditor, state: RichTextEditorState) => void;
 }
@@ -46,14 +47,17 @@ export function createControl({
 	}: RichTextEditorControlBaseProps) {
 		const { editor, state, labels, getStyles } = useRichTextEditorContext();
 
+		const active = useControlStatus(editor, state, isActive);
+		const disabled = useControlStatus(editor, state, isDisabled);
+
 		const value: unknown = labels[label as RichTextEditorStringLabel];
 		const text = typeof value === "string" ? value : label;
 
 		return (
 			<BuiltInControl
 				label={text}
-				active={isActive?.(state)}
-				disabled={isDisabled?.(state)}
+				active={active}
+				disabled={disabled}
 				onClick={(event) => {
 					operation(editor, state);
 					onClick?.(event);

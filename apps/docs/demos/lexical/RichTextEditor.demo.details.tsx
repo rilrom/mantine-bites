@@ -3,6 +3,8 @@ import {
 	$createDetailsNode,
 	$createDetailsSummaryNode,
 	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
 } from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 import { $createParagraphNode, $createTextNode, $getRoot } from "lexical";
@@ -13,6 +15,8 @@ import {
   $createDetailsNode,
   $createDetailsSummaryNode,
   RichTextEditor,
+  starterKit,
+  useRichTextEditor,
 } from '@mantine-bites/lexical';
 import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical';
 
@@ -34,8 +38,13 @@ function $initialContent() {
 }
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+    $initialEditorState: $initialContent,
+  });
+
   return (
-    <RichTextEditor initialConfig={{ editorState: $initialContent }}>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold />
@@ -78,8 +87,13 @@ function $initialContent() {
 }
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		$initialEditorState: $initialContent,
+	});
+
 	return (
-		<RichTextEditor initialConfig={{ editorState: $initialContent }}>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.Bold />

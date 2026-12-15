@@ -100,6 +100,16 @@ export type {
 	RichTextEditorTableInsertControlStylesNames,
 } from "./controls/TableInsertControl.js";
 export { RichTextEditorTableInsertControl } from "./controls/TableInsertControl.js";
+export type { RichTextEditorOptions } from "./createRichTextEditor.js";
+export { createRichTextEditor } from "./createRichTextEditor.js";
+export { DetailsExtension } from "./extensions/DetailsExtension.js";
+export { ImageExtension } from "./extensions/ImageExtension.js";
+export type {
+	StarterKitOption,
+	StarterKitOptions,
+} from "./extensions/starterKit.js";
+export { starterKit } from "./extensions/starterKit.js";
+export { useRichTextEditor } from "./hooks/useRichTextEditor.js";
 export type {
 	RichTextEditorBlockType,
 	RichTextEditorState,
@@ -146,7 +156,6 @@ export type { RichTextEditorContextValue } from "./RichTextEditor.context.js";
 export { useRichTextEditorContext } from "./RichTextEditor.context.js";
 export type {
 	RichTextEditorFactory,
-	RichTextEditorInitialConfig,
 	RichTextEditorProps,
 	RichTextEditorStylesNames,
 	RichTextEditorVariant,

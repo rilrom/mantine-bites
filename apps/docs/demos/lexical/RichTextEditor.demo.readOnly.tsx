@@ -1,13 +1,20 @@
 import { Switch } from "@mantine/core";
 import {
 	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
 	useRichTextEditorContext,
 } from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 
 const code = `
 import { Switch } from '@mantine/core';
-import { RichTextEditor, useRichTextEditorContext } from '@mantine-bites/lexical';
+import {
+  RichTextEditor,
+  starterKit,
+  useRichTextEditor,
+  useRichTextEditorContext,
+} from '@mantine-bites/lexical';
 
 function EditableSwitch() {
   const { editor, state } = useRichTextEditorContext();
@@ -22,8 +29,13 @@ function EditableSwitch() {
 }
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+    editable: false,
+  });
+
   return (
-    <RichTextEditor initialConfig={{ editable: false }}>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold />
@@ -52,8 +64,13 @@ function EditableSwitch() {
 }
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+		editable: false,
+	});
+
 	return (
-		<RichTextEditor initialConfig={{ editable: false }}>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.Bold />

@@ -1,9 +1,19 @@
-import { createControl, RichTextEditor } from "@mantine-bites/lexical";
+import {
+	createControl,
+	RichTextEditor,
+	starterKit,
+	useRichTextEditor,
+} from "@mantine-bites/lexical";
 import type { MantineDemo } from "@mantinex/demo";
 import { $getSelection, $isRangeSelection } from "lexical";
 
 const code = `
-import { createControl, RichTextEditor } from '@mantine-bites/lexical';
+import {
+  createControl,
+  RichTextEditor,
+  starterKit,
+  useRichTextEditor,
+} from '@mantine-bites/lexical';
 import { $getSelection, $isRangeSelection } from 'lexical';
 
 function StarIcon(props: { className?: string; style?: React.CSSProperties }) {
@@ -29,8 +39,12 @@ const InsertStar = createControl({
 });
 
 function Demo() {
+  const editor = useRichTextEditor({
+    extensions: [starterKit()],
+  });
+
   return (
-    <RichTextEditor>
+    <RichTextEditor editor={editor}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold />
@@ -75,8 +89,12 @@ const InsertStar = createControl({
 });
 
 function Demo() {
+	const editor = useRichTextEditor({
+		extensions: [starterKit()],
+	});
+
 	return (
-		<RichTextEditor>
+		<RichTextEditor editor={editor}>
 			<RichTextEditor.Toolbar>
 				<RichTextEditor.ControlsGroup>
 					<RichTextEditor.Bold />

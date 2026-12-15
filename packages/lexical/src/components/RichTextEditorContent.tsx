@@ -1,6 +1,4 @@
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
-import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
-import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import {
 	Box,
 	type BoxProps,
@@ -98,20 +96,15 @@ export const RichTextEditorContent = factory<RichTextEditorContentFactory>(
 					]}
 					{...others}
 				>
-					<RichTextPlugin
-						contentEditable={
-							<ContentEditable
-								{...editableProps}
-								{...placeholderProps}
-								hidden={sourceCodeMode || editableProps?.hidden}
-								className={
-									editableProps?.className
-										? `${classes.editable} ${editableProps.className}`
-										: classes.editable
-								}
-							/>
+					<ContentEditable
+						{...editableProps}
+						{...placeholderProps}
+						hidden={sourceCodeMode || editableProps?.hidden}
+						className={
+							editableProps?.className
+								? `${classes.editable} ${editableProps.className}`
+								: classes.editable
 						}
-						ErrorBoundary={LexicalErrorBoundary}
 					/>
 					{sourceCodeMode && (
 						<textarea
