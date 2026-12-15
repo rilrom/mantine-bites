@@ -77,4 +77,32 @@ export const PACKAGES_DATA: Record<string, PackageData> = {
 			"LightboxAutoplayButton",
 		],
 	},
+	lexical: {
+		packageName: `@${REPO_NAME}/lexical`,
+		packageDescription:
+			"Rich text editor built on Lexical with Mantine controls and styles",
+		mdxFileUrl: `https://github.com/rilrom/${REPO_NAME}/blob/main/apps/docs/docs/lexical.mdx`,
+		repositoryUrl: REPO_URL,
+		licenseUrl: `https://github.com/rilrom/${REPO_NAME}/blob/main/LICENSE`,
+		author: {
+			name: "Riley Langbein",
+			githubUsername: "rilrom",
+		},
+		componentsProps: [
+			"RichTextEditor",
+			"RichTextEditorToolbar",
+			"RichTextEditorControlsGroup",
+			"RichTextEditorControl",
+			"RichTextEditorContent",
+			"RichTextEditorLinkControl",
+			"RichTextEditorColorPickerControl",
+			"RichTextEditorColorControl",
+			"RichTextEditorSourceCodeControl",
+			"RichTextEditorInvisibleCharactersControl",
+			"RichTextEditorTableInsertControl",
+			"RichTextEditorDetailsControl",
+			"RichTextEditorImageUploadControl",
+		],
+		componentsStyles: ["RichTextEditor"],
+	},
 };

@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Mantine bites is a monorepo containing bite-sized Mantine extensions. Each extension is published as an independent npm package under `@mantine-bites/*`. Extensions should leverage as much of the existing Mantine API as possible (styles API, factory pattern, theme integration, etc.) rather than reinventing functionality.
 
 **Current packages:**
+- `lexical` - Rich text editor built on Lexical, the counterpart of `@mantine/tiptap` (see [Lexical package](#lexical-package))
 - `lightbox` - Full-screen image lightbox with thumbnails, zoom, fullscreen, and carousel navigation
 
 **Current tools:**
@@ -22,6 +23,7 @@ mantine-bites/
 │   ├── docs/        # Next.js documentation site (also hosts tools such as the form builder)
 │   └── storybook/   # Storybook component showcase
 ├── packages/
+│   ├── lexical/            # Lexical rich text editor package
 │   ├── lightbox/           # Lightbox extension package
 │   ├── rollup-config/      # Shared Rollup build configuration
 │   └── typescript-config/  # Shared TypeScript configurations
@@ -203,6 +205,24 @@ Follow the Mantine convention for prop documentation:
 /** Label displayed inside the component, `'Test component'` by default */
 label?: React.ReactNode;
 ```
+
+## Lexical Package
+
+`@mantine-bites/lexical` mirrors the `@mantine/tiptap` API: `RichTextEditor` with `Toolbar`, `ControlsGroup`, `Content`, and one static component per control. The root renders `LexicalComposer` from `initialConfig`, merges user nodes into `RICH_TEXT_EDITOR_NODES` and the user theme over `RICH_TEXT_EDITOR_THEME` (both in `src/theme.ts`), and always mounts the history, list, check list, link, horizontal rule, and table plugins.
+
+`useRichTextEditorState` registers one update listener that reads the selection into `RichTextEditorState`. Controls read that state from context instead of registering their own listeners. Most controls are built with `createControl` in `src/controls/controls.tsx`. The link, color picker, and table insert controls use popovers and live in their own files. Table controls find the selected table and cells with `$getSelectedTable` in `src/utils/table.ts`.
+
+Styles API selectors, data attributes, label keys, and theme component names match `@mantine/tiptap`, apart from the `typography` selector. The "Migrating from @mantine/tiptap" section of `apps/docs/docs/lexical.mdx` lists every remaining difference and must be updated with any API change.
+
+`RichTextEditor.SourceCode` keeps its mode in context through `useSourceCodeMode`, and swaps the content for an HTML textarea using `@lexical/html`. Built-in controls are disabled while it is on through `BuiltInControl` in `src/controls/BuiltInControl.tsx`, so a new control must render it instead of `RichTextEditorControl`.
+
+`RichTextEditor.InvisibleCharacters` keeps `invisibleCharactersVisible` in context through `useInvisibleCharacters`, which sets `data-invisible-characters` on the content and marks spaces with the `mantine-bites-rte-space` CSS custom highlight. Lexical owns the content editable DOM, so markers are drawn only with CSS in `RichTextEditor.module.css` and highlight ranges, never with DOM changes or editor nodes.
+
+`RichTextEditor.Details` uses `DetailsNode`, `DetailsSummaryNode`, and `DetailsContentNode` from `src/nodes/DetailsNode.ts`, serialized with the stable `details`, `details-summary`, and `details-content` types and exported as `<details>`, `<summary>`, and `<div data-type="detailsContent">`. The root always calls `registerDetails` from `src/utils/details.ts`, whose transforms keep every details block shaped as one summary followed by one content node and unwrap anything else. Changing a `type` name breaks saved documents.
+
+`ImageNode` in `src/nodes/ImageNode.ts` is an inline decorator serialized with the stable `image` type and exported as `<img>`. The root always calls `registerImages` from `src/utils/image.ts` with a getter for `onImageUpload` and `onImageUploadError`. It handles `INSERT_IMAGE_COMMAND`, `UPLOAD_IMAGES_COMMAND`, and pasted or dropped image files. An upload inserts a placeholder `ImageNode` with an upload status and a blob preview, tracked by node key, then settles it in a `HISTORY_MERGE_TAG` update, either into the uploaded image or into a `data-upload-error` placeholder that is removed after 3 seconds. A placeholder exports no HTML and an empty `src` to JSON, and a transform removes any image without `src` that is not uploading.
+
+Lexical is pre-1.0 and its minor releases break, so every `lexical` and `@lexical/*` peer and dev dependency is pinned to the same minor (currently `^0.54.0`) and they are bumped together. Lexical ships ESM only, so the package's `jest.config.cjs` runs `esbuild-jest` over `lexical`, `@lexical/*`, and `@preact` in `node_modules` through `transformIgnorePatterns`.
 
 ## Docs Site Tools
 

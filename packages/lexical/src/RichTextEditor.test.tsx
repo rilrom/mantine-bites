@@ -1,0 +1,1893 @@
+import { $generateHtmlFromNodes, $generateNodesFromDOM } from "@lexical/html";
+import { $createAutoLinkNode } from "@lexical/link";
+import {
+	$createTableNodeWithDimensions,
+	$createTableSelectionFrom,
+	$isTableCellNode,
+	$isTableNode,
+	$isTableRowNode,
+	type TableCellNode,
+} from "@lexical/table";
+import { createTheme, MantineProvider } from "@mantine/core";
+import { render, screen, tests } from "@mantine-tests/core";
+import { act, render as renderWithProvider } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import {
+	$createLineBreakNode,
+	$createNodeSelection,
+	$createParagraphNode,
+	$createTextNode,
+	$getRoot,
+	$getSelection,
+	$isElementNode,
+	$isNodeSelection,
+	$isRangeSelection,
+	$setSelection,
+	DELETE_CHARACTER_COMMAND,
+	INSERT_PARAGRAPH_COMMAND,
+	KEY_ARROW_DOWN_COMMAND,
+	KEY_ARROW_UP_COMMAND,
+	type LexicalEditor,
+	type LexicalNode,
+	PASTE_COMMAND,
+	REDO_COMMAND,
+	UNDO_COMMAND,
+} from "lexical";
+import {
+	$createDetailsContentNode,
+	$createDetailsNode,
+	$createDetailsSummaryNode,
+	$createImageNode,
+	$isDetailsContentNode,
+	$isDetailsNode,
+	$isDetailsSummaryNode,
+	createControl,
+	DEFAULT_LABELS,
+	type DetailsContentNode,
+	type DetailsSummaryNode,
+	INSERT_IMAGE_COMMAND,
+	RichTextEditor,
+	type RichTextEditorContentProps,
+	type RichTextEditorContentStylesNames,
+	type RichTextEditorControlProps,
+	type RichTextEditorControlStylesNames,
+	type RichTextEditorControlsGroupProps,
+	type RichTextEditorControlsGroupStylesNames,
+	type RichTextEditorProps,
+	type RichTextEditorStylesNames,
+	type RichTextEditorToolbarProps,
+	type RichTextEditorToolbarStylesNames,
+	UPLOAD_IMAGES_COMMAND,
+	useRichTextEditorContext,
+} from "./index.js";
+
+const defaultProps: RichTextEditorProps = {
+	children: <RichTextEditor.Content />,
+};
+
+function EditorRef({
+	onEditor,
+}: {
+	onEditor: (editor: LexicalEditor) => void;
+}) {
+	const { editor } = useRichTextEditorContext();
+	onEditor(editor);
+	return null;
+}
+
+function renderEditor(
+	toolbar: React.ReactNode,
+	props?: Partial<RichTextEditorProps>,
+) {
+	let editor: LexicalEditor | null = null;
+
+	const result = render(
+		<RichTextEditor {...props}>
+			<RichTextEditor.Toolbar>
+				<RichTextEditor.ControlsGroup>{toolbar}</RichTextEditor.ControlsGroup>
+			</RichTextEditor.Toolbar>
+			<RichTextEditor.Content data-testid="content" />
+			<EditorRef
+				onEditor={(value) => {
+					editor = value;
+				}}
+			/>
+		</RichTextEditor>,
+	);
+
+	if (!editor) {
+		throw new Error("Editor was not created");
+	}
+
+	return { ...result, editor: editor as LexicalEditor };
+}
+
+async function updateEditor(editor: LexicalEditor, update: () => void) {
+	await act(async () => {
+		editor.update(update, { discrete: true });
+	});
+}
+
+async function fillAndSelect(editor: LexicalEditor, text: string) {
+	await updateEditor(editor, () => {
+		const paragraph = $createParagraphNode();
+		paragraph.append($createTextNode(text));
+		$getRoot().clear().append(paragraph);
+		paragraph.select(0, paragraph.getChildrenSize());
+	});
+}
+
+async function fillTable(
+	editor: LexicalEditor,
+	rows: number,
+	columns: number,
+	select: (cells: TableCellNode[]) => void = ([cell]) => cell?.selectStart(),
+) {
+	await updateEditor(editor, () => {
+		const table = $createTableNodeWithDimensions(rows, columns, false);
+		$getRoot().clear().append(table, $createParagraphNode());
+		select($tableCells());
+	});
+}
+
+function $tableCells() {
+	const table = $getRoot().getChildren().find($isTableNode);
+
+	if (!table) {
+		throw new Error("Table was not created");
+	}
+
+	return table
+		.getChildren()
+		.filter($isTableRowNode)
+		.flatMap((row) => row.getChildren().filter($isTableCellNode));
+}
+
+function $paragraph(text: string) {
+	return $createParagraphNode().append($createTextNode(text));
+}
+
+type Shape = string | [string, Shape[]];
+
+function $shape(node: LexicalNode): Shape {
+	return $isElementNode(node)
+		? [node.getType(), node.getChildren().map($shape)]
+		: node.getTextContent();
+}
+
+function $firstDetails() {
+	const details = $getRoot().getFirstChild();
+
+	if (!$isDetailsNode(details)) {
+		throw new Error("Expected a details block");
+	}
+
+	return details;
+}
+
+function $firstDetailsSummary() {
+	const summary = $firstDetails().getFirstChild();
+
+	if (!$isDetailsSummaryNode(summary)) {
+		throw new Error("Expected a details summary");
+	}
+
+	return summary;
+}
+
+function readShape(editor: LexicalEditor) {
+	return editor
+		.getEditorState()
+		.read(() => $getRoot().getChildren().map($shape)) as [string, Shape[]][];
+}
+
+function importHtml(editor: LexicalEditor, html: string) {
+	act(() => {
+		editor.update(
+			() => {
+				const dom = new DOMParser().parseFromString(html, "text/html");
+				$getRoot()
+					.clear()
+					.append(...$generateNodesFromDOM(editor, dom));
+			},
+			{ discrete: true },
+		);
+	});
+}
+
+async function fillDetails(
+	editor: LexicalEditor,
+	select: (
+		content: DetailsContentNode,
+		summary: DetailsSummaryNode,
+	) => void = () => {},
+	open = true,
+) {
+	await updateEditor(editor, () => {
+		const summary = $createDetailsSummaryNode().append(
+			$createTextNode("Summary"),
+		);
+		const content = $createDetailsContentNode().append($paragraph("Body"));
+		$getRoot()
+			.clear()
+			.append(
+				$createDetailsNode(open).append(summary, content),
+				$createParagraphNode(),
+			);
+		select(content, summary);
+	});
+}
+
+function tableShape() {
+	const rows = Array.from(contentElement().querySelectorAll("tr"));
+	return rows.map((row) => row.children.length);
+}
+
+function contentElement() {
+	const element = screen
+		.getByTestId("content")
+		.querySelector<HTMLElement>("[contenteditable]");
+
+	if (!element) {
+		throw new Error("Content editable was not rendered");
+	}
+
+	return element;
+}
+
+function imageFile(name = "photo.png") {
+	return new File(["image"], name, { type: "image/png" });
+}
+
+function pasteEvent(files: File[]) {
+	return Object.assign(new ClipboardEvent("paste", { cancelable: true }), {
+		clipboardData: { files, getData: () => "", types: [] },
+	});
+}
+
+function deferred<T>() {
+	let resolve: (value: T) => void = () => {};
+	const promise = new Promise<T>((done) => {
+		resolve = done;
+	});
+	return { promise, resolve };
+}
+
+function fileInput(container: HTMLElement) {
+	const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+
+	if (!input) {
+		throw new Error("File input was not rendered");
+	}
+
+	return input;
+}
+
+async function fillAndCollapse(editor: LexicalEditor, text: string) {
+	await updateEditor(editor, () => {
+		const paragraph = $paragraph(text);
+		$getRoot().clear().append(paragraph);
+		paragraph.selectEnd();
+	});
+}
+
+function serializedImages(editor: LexicalEditor) {
+	const images: Record<string, unknown>[] = [];
+	const visit = (node: Record<string, unknown>) => {
+		if (node.type === "image") {
+			images.push(node);
+		}
+
+		const children = node.children;
+
+		if (Array.isArray(children)) {
+			children.forEach(visit);
+		}
+	};
+	visit(
+		editor.getEditorState().toJSON().root as unknown as Record<string, unknown>,
+	);
+	return images;
+}
+
+function readHtml(editor: LexicalEditor) {
+	return editor
+		.getEditorState()
+		.read(() => $generateHtmlFromNodes(editor, null));
+}
+
+function readText(editor: LexicalEditor) {
+	return editor.getEditorState().read(() => $getRoot().getTextContent());
+}
+
+describe("@mantine-bites/lexical/RichTextEditor", () => {
+	tests.itSupportsSystemProps<RichTextEditorProps, RichTextEditorStylesNames>({
+		component: RichTextEditor,
+		props: defaultProps,
+		styleProps: true,
+		extend: true,
+		variant: true,
+		classes: true,
+		refType: HTMLDivElement,
+		displayName: "RichTextEditor",
+		stylesApiSelectors: ["root", "typography", "content"],
+	});
+
+	it("renders an editable content element", () => {
+		renderEditor(null);
+		expect(contentElement()).toHaveAttribute("contenteditable", "true");
+	});
+
+	it("renders the placeholder when the editor is empty", () => {
+		render(
+			<RichTextEditor>
+				<RichTextEditor.Content placeholder="Start typing" />
+			</RichTextEditor>,
+		);
+
+		expect(screen.getByText("Start typing")).toBeInTheDocument();
+	});
+
+	it("labels controls with default labels", () => {
+		renderEditor(
+			<>
+				<RichTextEditor.Bold />
+				<RichTextEditor.Italic />
+				<RichTextEditor.H1 />
+			</>,
+		);
+
+		expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Italic" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Heading 1" }),
+		).toBeInTheDocument();
+	});
+
+	it("supports custom labels", () => {
+		renderEditor(<RichTextEditor.Bold />, {
+			labels: { boldControlLabel: "Gras" },
+		});
+
+		expect(screen.getByRole("button", { name: "Gras" })).toBeInTheDocument();
+	});
+
+	it("applies bold to the selection and marks the control active", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Bold />);
+		await fillAndSelect(editor, "Hello");
+
+		const button = screen.getByRole("button", { name: "Bold" });
+		expect(button).toHaveAttribute("aria-pressed", "false");
+
+		await userEvent.click(button);
+
+		expect(contentElement().querySelector("strong")).toHaveTextContent("Hello");
+		expect(button).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("toggles a heading block on and off", async () => {
+		const { editor } = renderEditor(<RichTextEditor.H2 />);
+		await fillAndSelect(editor, "Title");
+
+		const button = screen.getByRole("button", { name: "Heading 2" });
+
+		await userEvent.click(button);
+		expect(contentElement().querySelector("h2")).toHaveTextContent("Title");
+		expect(button).toHaveAttribute("data-active");
+
+		await userEvent.click(button);
+		expect(contentElement().querySelector("h2")).toBeNull();
+		expect(contentElement().querySelector("p")).toHaveTextContent("Title");
+	});
+
+	it("wraps the selection in a bullet list", async () => {
+		const { editor } = renderEditor(<RichTextEditor.BulletList />);
+		await fillAndSelect(editor, "Item");
+
+		await userEvent.click(screen.getByRole("button", { name: "Bullet list" }));
+
+		expect(contentElement().querySelector("ul li")).toHaveTextContent("Item");
+	});
+
+	it("disables undo until there is history", async () => {
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.Undo />
+				<RichTextEditor.Redo />
+			</>,
+		);
+
+		const undo = screen.getByRole("button", { name: "Undo" });
+		expect(undo).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+
+		await fillAndSelect(editor, "Hello");
+		await fillAndSelect(editor, "Hello again");
+		expect(undo).not.toBeDisabled();
+
+		await userEvent.click(undo);
+		expect(contentElement()).toHaveTextContent(/^Hello$/);
+		expect(screen.getByRole("button", { name: "Redo" })).not.toBeDisabled();
+	});
+
+	it("adds a link from the link editor", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Link />);
+		await fillAndSelect(editor, "Mantine");
+
+		await userEvent.click(screen.getByRole("button", { name: "Link" }));
+		await userEvent.type(
+			screen.getByRole("textbox", { name: "Enter URL" }),
+			"https://mantine.dev",
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+		const link = contentElement().querySelector("a");
+		expect(link).toHaveAttribute("href", "https://mantine.dev");
+		expect(link).toHaveTextContent("Mantine");
+	});
+
+	it("opens the link editor on the edit-link window event", async () => {
+		renderEditor(<RichTextEditor.Link />);
+
+		act(() => {
+			window.dispatchEvent(new Event("edit-link"));
+		});
+
+		expect(
+			await screen.findByRole("textbox", { name: "Enter URL" }),
+		).toBeInTheDocument();
+	});
+
+	it("passes the root variant to the toolbar, groups, and controls", () => {
+		renderEditor(<RichTextEditor.Bold />, { variant: "subtle" });
+
+		expect(screen.getByRole("toolbar")).toHaveAttribute(
+			"data-variant",
+			"subtle",
+		);
+		expect(screen.getByRole("group")).toHaveAttribute("data-variant", "subtle");
+		expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute(
+			"data-variant",
+			"subtle",
+		);
+	});
+
+	it("omits aria-pressed on controls without an active state", () => {
+		renderEditor(<RichTextEditor.Hr />);
+
+		const button = screen.getByRole("button", { name: "Horizontal line" });
+		expect(button).not.toHaveAttribute("aria-pressed");
+		expect(button).toHaveAttribute("data-rich-text-editor-control");
+	});
+
+	it("reads link control default props from the theme", async () => {
+		const theme = createTheme({
+			components: {
+				RichTextEditorLinkControl: { defaultProps: { initialExternal: true } },
+			},
+		});
+
+		renderWithProvider(
+			<MantineProvider theme={theme}>
+				<RichTextEditor>
+					<RichTextEditor.Toolbar>
+						<RichTextEditor.Link />
+					</RichTextEditor.Toolbar>
+					<RichTextEditor.Content />
+				</RichTextEditor>
+			</MantineProvider>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Link" }));
+
+		expect(
+			await screen.findByRole("button", { name: "Open link in a new tab" }),
+		).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("shows the HTML source and disables other controls in source code mode", async () => {
+		const onSourceCodeTextSwitch = jest.fn();
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.Bold />
+				<RichTextEditor.SourceCode />
+			</>,
+			{ onSourceCodeTextSwitch },
+		);
+		await fillAndSelect(editor, "Hello");
+
+		const toggle = screen.getByRole("button", {
+			name: "Switch between text/source code",
+		});
+		await userEvent.click(toggle);
+
+		const source = screen.getByRole("textbox", { name: "HTML source code" });
+		expect((source as HTMLTextAreaElement).value).toMatch(/<p[^>]*>.*Hello/);
+		expect(contentElement()).not.toBeVisible();
+		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+		expect(onSourceCodeTextSwitch).toHaveBeenLastCalledWith(true);
+	});
+
+	it("keeps built-in controls disabled in source code mode when disabled is false", async () => {
+		renderEditor(
+			<>
+				<RichTextEditor.Bold disabled={false} />
+				<RichTextEditor.Link disabled={false} />
+				<RichTextEditor.SourceCode />
+			</>,
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Switch between text/source code" }),
+		);
+		expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Link" })).toBeDisabled();
+	});
+
+	it("applies the edited HTML when leaving source code mode", async () => {
+		const onSourceCodeTextSwitch = jest.fn();
+		renderEditor(<RichTextEditor.SourceCode />, { onSourceCodeTextSwitch });
+
+		const toggle = screen.getByRole("button", {
+			name: "Switch between text/source code",
+		});
+		await userEvent.click(toggle);
+
+		const source = screen.getByRole("textbox", { name: "HTML source code" });
+		await userEvent.clear(source);
+		await userEvent.type(source, "<h2>Title</h2>");
+		await userEvent.click(toggle);
+
+		expect(
+			screen.queryByRole("textbox", { name: "HTML source code" }),
+		).not.toBeInTheDocument();
+		expect(contentElement().querySelector("h2")).toHaveTextContent("Title");
+		expect(onSourceCodeTextSwitch).toHaveBeenLastCalledWith(false);
+	});
+
+	it("toggles invisible characters on the content", async () => {
+		renderEditor(<RichTextEditor.InvisibleCharacters />);
+
+		const toggle = screen.getByRole("button", {
+			name: "Toggle invisible characters",
+		});
+		const content = screen.getByTestId("content");
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(content).not.toHaveAttribute("data-invisible-characters");
+
+		await userEvent.click(toggle);
+		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(content).toHaveAttribute("data-invisible-characters");
+
+		await userEvent.click(toggle);
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(content).not.toHaveAttribute("data-invisible-characters");
+	});
+
+	it("disables the invisible characters control in source code mode and when read only", async () => {
+		const { unmount } = renderEditor(
+			<>
+				<RichTextEditor.InvisibleCharacters />
+				<RichTextEditor.SourceCode />
+			</>,
+		);
+		const toggle = screen.getByRole("button", {
+			name: "Toggle invisible characters",
+		});
+		expect(toggle).not.toBeDisabled();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Switch between text/source code" }),
+		);
+		expect(toggle).toBeDisabled();
+		unmount();
+
+		renderEditor(<RichTextEditor.InvisibleCharacters />, {
+			initialConfig: { editable: false },
+		});
+		expect(
+			screen.getByRole("button", { name: "Toggle invisible characters" }),
+		).toBeDisabled();
+	});
+
+	it("keeps the editor text and HTML unchanged while invisible characters are shown", async () => {
+		const { editor } = renderEditor(<RichTextEditor.InvisibleCharacters />);
+
+		await updateEditor(editor, () => {
+			const paragraph = $createParagraphNode();
+			paragraph.append(
+				$createTextNode("Hello world"),
+				$createLineBreakNode(),
+				$createTextNode("next line"),
+			);
+			$getRoot().clear().append(paragraph, $createParagraphNode());
+		});
+
+		const read = () => ({
+			text: editor.getEditorState().read(() => $getRoot().getTextContent()),
+			html: editor
+				.getEditorState()
+				.read(() => $generateHtmlFromNodes(editor, null)),
+			dom: contentElement().innerHTML,
+		});
+		const before = read();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Toggle invisible characters" }),
+		);
+
+		expect(read()).toEqual(before);
+		expect(before.text).toBe("Hello world\nnext line\n\n");
+	});
+
+	it("highlights spaces with the CSS Custom Highlight API", async () => {
+		const highlights = new Map<string, Set<Range>>();
+		const globals = globalThis as Record<string, unknown>;
+		const previous = { CSS: globals.CSS, Highlight: globals.Highlight };
+		globals.CSS = { highlights };
+		globals.Highlight = Set;
+
+		try {
+			const { editor } = renderEditor(<RichTextEditor.InvisibleCharacters />);
+			await fillAndSelect(editor, "a b  c");
+			const toggle = screen.getByRole("button", {
+				name: "Toggle invisible characters",
+			});
+
+			await userEvent.click(toggle);
+			const ranges = [...(highlights.get("mantine-bites-rte-space") ?? [])];
+			expect(ranges.map((range) => range.toString())).toEqual([" ", "  "]);
+
+			await fillAndSelect(editor, "a b c d");
+			expect(highlights.get("mantine-bites-rte-space")?.size).toBe(3);
+
+			await userEvent.click(toggle);
+			expect(highlights.get("mantine-bites-rte-space")?.size).toBe(0);
+		} finally {
+			globals.CSS = previous.CSS;
+			globals.Highlight = previous.Highlight;
+		}
+	});
+
+	it("includes the @mantine/tiptap label keys in the default labels", () => {
+		expect(DEFAULT_LABELS.tableInsertLabel(3, 2)).toBe("Insert 3 × 2 table");
+		expect(DEFAULT_LABELS.imageUploadControlLabel).toBe("Upload image");
+	});
+
+	it("applies a color from a color control", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Color color="#F03E3E" />);
+		await fillAndSelect(editor, "Red");
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Set text color #F03E3E" }),
+		);
+
+		expect(contentElement().querySelector("span")).toHaveStyle({
+			color: "#F03E3E",
+		});
+	});
+
+	it("disables controls when the editor is not editable", () => {
+		renderEditor(<RichTextEditor.Bold />, {
+			initialConfig: { editable: false },
+		});
+
+		expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+	});
+
+	it("creates custom controls with createControl", async () => {
+		const operation = jest.fn();
+		const Custom = createControl({
+			label: "boldControlLabel",
+			icon: () => null,
+			isActive: () => true,
+			operation,
+		});
+
+		renderEditor(<Custom />);
+		const button = screen.getByRole("button", { name: "Bold" });
+
+		expect(button).toHaveAttribute("aria-pressed", "true");
+		await userEvent.click(button);
+		expect(operation).toHaveBeenCalledTimes(1);
+	});
+
+	it("uses plain text as the label of a custom control", () => {
+		const Custom = createControl({
+			label: "Insert star",
+			icon: () => null,
+			operation: () => {},
+		});
+
+		renderEditor(<Custom />);
+
+		expect(
+			screen.getByRole("button", { name: "Insert star" }),
+		).toBeInTheDocument();
+	});
+
+	it("sets data-sticky and offset on a sticky toolbar", () => {
+		render(
+			<RichTextEditor>
+				<RichTextEditor.Toolbar
+					sticky
+					stickyOffset={60}
+					data-testid="toolbar"
+				/>
+			</RichTextEditor>,
+		);
+
+		const toolbar = screen.getByTestId("toolbar");
+		expect(toolbar).toHaveAttribute("data-sticky");
+		expect(toolbar.style.getPropertyValue("--rte-sticky-offset")).toBe(
+			"calc(3.75rem * var(--mantine-scale))",
+		);
+	});
+
+	it("inserts the URL as a link when the selection is collapsed", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Link />);
+
+		await updateEditor(editor, () => {
+			const text = $createTextNode("Hello world");
+			$getRoot().clear().append($createParagraphNode().append(text));
+			text.select(5, 5);
+		});
+
+		await userEvent.click(screen.getByRole("button", { name: "Link" }));
+		await userEvent.type(
+			screen.getByRole("textbox", { name: "Enter URL" }),
+			"https://mantine.dev",
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+		const links = contentElement().querySelectorAll("a");
+		expect(links).toHaveLength(1);
+		expect(links[0]).toHaveTextContent(/^https:\/\/mantine\.dev$/);
+		expect(contentElement()).toHaveTextContent(
+			"Hellohttps://mantine.dev world",
+		);
+	});
+
+	it("resets control state when the selection is not a text range", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Bold />);
+		await fillAndSelect(editor, "Hello");
+
+		const button = screen.getByRole("button", { name: "Bold" });
+		await userEvent.click(button);
+		expect(button).toHaveAttribute("aria-pressed", "true");
+
+		await updateEditor(editor, () => {
+			const selection = $createNodeSelection();
+			selection.add($getRoot().getFirstChildOrThrow().getKey());
+			$setSelection(selection);
+		});
+
+		expect(button).toHaveAttribute("aria-pressed", "false");
+	});
+
+	it("removes an autolink with the unlink control", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Unlink />);
+
+		await updateEditor(editor, () => {
+			const text = $createTextNode("https://mantine.dev");
+			const link = $createAutoLinkNode("https://mantine.dev").append(text);
+			$getRoot().clear().append($createParagraphNode().append(link));
+			text.select(2, 2);
+		});
+
+		const unlink = screen.getByRole("button", { name: "Remove link" });
+		expect(unlink).not.toBeDisabled();
+
+		await userEvent.click(unlink);
+
+		expect(contentElement().querySelector("a")).toBeNull();
+		expect(unlink).toBeDisabled();
+	});
+
+	it("disables undo when history is turned off", async () => {
+		let editor: LexicalEditor | null = null;
+
+		const tree = (withHistory: boolean) => (
+			<RichTextEditor withHistory={withHistory}>
+				<RichTextEditor.Undo />
+				<RichTextEditor.Content data-testid="content" />
+				<EditorRef
+					onEditor={(value) => {
+						editor = value;
+					}}
+				/>
+			</RichTextEditor>
+		);
+
+		const { rerender } = renderWithProvider(tree(true), {
+			wrapper: MantineProvider,
+		});
+		await fillAndSelect(editor as unknown as LexicalEditor, "Hello");
+		await fillAndSelect(editor as unknown as LexicalEditor, "Hello again");
+
+		const undo = screen.getByRole("button", { name: "Undo" });
+		expect(undo).not.toBeDisabled();
+
+		rerender(tree(false));
+
+		expect(undo).toBeDisabled();
+	});
+
+	it("closes the link editor when popoverProps has onChange", async () => {
+		const onChange = jest.fn();
+		renderEditor(<RichTextEditor.Link popoverProps={{ onChange }} />);
+
+		await userEvent.click(screen.getByRole("button", { name: "Link" }));
+		expect(
+			screen.getByRole("textbox", { name: "Enter URL" }),
+		).toBeInTheDocument();
+
+		await userEvent.keyboard("{Escape}");
+
+		expect(onChange).toHaveBeenCalledWith(false);
+		expect(screen.queryByRole("textbox", { name: "Enter URL" })).toBeNull();
+	});
+
+	it("inserts a table from the table insert grid", async () => {
+		const { editor } = renderEditor(<RichTextEditor.TableInsert />);
+		await fillAndSelect(editor, "Hello");
+
+		await userEvent.click(screen.getByRole("button", { name: "Insert table" }));
+
+		const cell = screen.getByRole("button", { name: "Insert 3 × 2 table" });
+		await userEvent.hover(cell);
+		expect(cell).toHaveAttribute("data-active");
+		expect(screen.getByText("Insert 3 × 2 table")).toBeInTheDocument();
+
+		await userEvent.click(cell);
+
+		expect(tableShape()).toEqual([3, 3]);
+		expect(contentElement().querySelectorAll("tr:first-child th")).toHaveLength(
+			3,
+		);
+		expect(contentElement().querySelectorAll("tr:last-child th")).toHaveLength(
+			0,
+		);
+		expect(screen.getByRole("button", { name: "Insert table" })).toBeDisabled();
+	});
+
+	it("selects the table size with arrow keys", async () => {
+		const { editor } = renderEditor(
+			<RichTextEditor.TableInsert withHeaderRow={false} maxColumns={4} />,
+		);
+		await fillAndSelect(editor, "Hello");
+
+		await userEvent.click(screen.getByRole("button", { name: "Insert table" }));
+		expect(
+			screen.getByRole("button", { name: "Insert 1 × 1 table" }),
+		).toHaveFocus();
+
+		await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowDown}");
+		expect(
+			screen.getByRole("button", { name: "Insert 3 × 2 table" }),
+		).toHaveFocus();
+
+		await userEvent.keyboard("{Enter}");
+
+		expect(tableShape()).toEqual([3, 3]);
+		expect(contentElement().querySelector("th")).toBeNull();
+	});
+
+	it("adds and deletes table rows and columns", async () => {
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.TableRowBefore />
+				<RichTextEditor.TableRowAfter />
+				<RichTextEditor.TableRowDelete />
+				<RichTextEditor.TableColumnBefore />
+				<RichTextEditor.TableColumnAfter />
+				<RichTextEditor.TableColumnDelete />
+			</>,
+		);
+		await fillTable(editor, 2, 2);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Add row after" }),
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Add row before" }),
+		);
+		expect(tableShape()).toEqual([2, 2, 2, 2]);
+
+		await userEvent.click(screen.getByRole("button", { name: "Delete row" }));
+		expect(tableShape()).toEqual([2, 2, 2]);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Add column after" }),
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Add column before" }),
+		);
+		expect(tableShape()).toEqual([4, 4, 4]);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Delete column" }),
+		);
+		expect(tableShape()).toEqual([3, 3, 3]);
+	});
+
+	it("toggles the header row and column and deletes the table", async () => {
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.TableToggleHeaderRow />
+				<RichTextEditor.TableToggleHeaderColumn />
+				<RichTextEditor.TableDelete />
+			</>,
+		);
+		await fillTable(editor, 2, 2);
+
+		const toggleRow = screen.getByRole("button", {
+			name: "Toggle header row",
+		});
+		await userEvent.click(toggleRow);
+		expect(contentElement().querySelectorAll("tr:first-child th")).toHaveLength(
+			2,
+		);
+		expect(contentElement().querySelectorAll("th")).toHaveLength(2);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Toggle header column" }),
+		);
+		expect(contentElement().querySelectorAll("th")).toHaveLength(3);
+
+		await userEvent.click(toggleRow);
+		expect(contentElement().querySelectorAll("tr:first-child th")).toHaveLength(
+			1,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Delete table" }));
+		expect(contentElement().querySelector("table")).toBeNull();
+		expect(screen.getByRole("button", { name: "Delete table" })).toBeDisabled();
+	});
+
+	it("merges and splits table cells", async () => {
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.TableMergeCells />
+				<RichTextEditor.TableSplitCell />
+			</>,
+		);
+		const merge = screen.getByRole("button", { name: "Merge cells" });
+		const split = screen.getByRole("button", { name: "Split cell" });
+
+		await fillTable(editor, 2, 2);
+		expect(merge).toBeDisabled();
+		expect(split).toBeDisabled();
+
+		await updateEditor(editor, () => {
+			const [first, second] = $tableCells();
+			const table = $getRoot().getChildren().find($isTableNode);
+
+			if (!first || !second || !table) {
+				throw new Error("Table was not created");
+			}
+
+			$setSelection($createTableSelectionFrom(table, first, second));
+		});
+
+		expect(merge).not.toBeDisabled();
+		await userEvent.click(merge);
+
+		expect(tableShape()).toEqual([1, 2]);
+		expect(contentElement().querySelector("td")).toHaveAttribute(
+			"colspan",
+			"2",
+		);
+		expect(merge).toBeDisabled();
+		expect(split).not.toBeDisabled();
+
+		await userEvent.click(split);
+
+		expect(tableShape()).toEqual([2, 2]);
+		expect(split).toBeDisabled();
+	});
+
+	it("inserts a table at the end when the editor was never focused", async () => {
+		const { editor } = renderEditor(<RichTextEditor.TableInsert />);
+		await updateEditor(editor, () => {
+			$getRoot().clear().append($paragraph("Hello"));
+			$setSelection(null);
+		});
+
+		await userEvent.click(screen.getByRole("button", { name: "Insert table" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Insert 3 × 2 table" }),
+		);
+
+		expect(tableShape()).toEqual([3, 3]);
+		expect(readShape(editor).map(([type]) => type)).toEqual([
+			"paragraph",
+			"table",
+			"paragraph",
+		]);
+	});
+
+	it("handles a cleared document with the caret on the root", async () => {
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.Bold />
+				<RichTextEditor.ClearFormatting />
+			</>,
+		);
+		await fillAndCollapse(editor, "Hello");
+		await updateEditor(editor, () => {
+			$getRoot().clear();
+		});
+
+		expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
+		await userEvent.click(
+			screen.getByRole("button", {
+				name: DEFAULT_LABELS.clearFormattingControlLabel,
+			}),
+		);
+		expect(readText(editor)).toBe("");
+	});
+
+	it("disables table controls outside a table and in source code mode", async () => {
+		const { editor } = renderEditor(
+			<>
+				<RichTextEditor.TableInsert />
+				<RichTextEditor.TableRowAfter />
+				<RichTextEditor.TableDelete />
+				<RichTextEditor.SourceCode />
+			</>,
+		);
+		const insert = screen.getByRole("button", { name: "Insert table" });
+		const rowAfter = screen.getByRole("button", { name: "Add row after" });
+		const deleteTable = screen.getByRole("button", { name: "Delete table" });
+
+		await fillAndSelect(editor, "Hello");
+		expect(insert).not.toBeDisabled();
+		expect(rowAfter).toBeDisabled();
+		expect(deleteTable).toBeDisabled();
+
+		await fillTable(editor, 2, 2);
+		expect(insert).toBeDisabled();
+		expect(rowAfter).not.toBeDisabled();
+		expect(deleteTable).not.toBeDisabled();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Switch between text/source code" }),
+		);
+		expect(insert).toBeDisabled();
+		expect(rowAfter).toBeDisabled();
+		expect(deleteTable).toBeDisabled();
+	});
+
+	it("wraps the selected blocks in a details block and unwraps it", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Details />);
+		const control = screen.getByRole("button", {
+			name: "Toggle collapsible section",
+		});
+
+		await updateEditor(editor, () => {
+			const first = $paragraph("One");
+			const second = $paragraph("Two");
+			$getRoot().clear().append(first, second);
+			first.select(0, 0);
+			const selection = $getSelection();
+
+			if ($isRangeSelection(selection)) {
+				selection.focus.set(second.getFirstChildOrThrow().getKey(), 3, "text");
+			}
+		});
+		expect(control).toHaveAttribute("aria-pressed", "false");
+
+		await userEvent.click(control);
+		expect(readShape(editor)).toEqual([
+			[
+				"details",
+				[
+					["details-summary", []],
+					[
+						"details-content",
+						[
+							["paragraph", ["One"]],
+							["paragraph", ["Two"]],
+						],
+					],
+				],
+			],
+		]);
+		expect(control).toHaveAttribute("aria-pressed", "true");
+		expect(
+			contentElement().querySelector("[data-type='details']"),
+		).toHaveAttribute("data-open");
+
+		await updateEditor(editor, () => {
+			const summary = $firstDetailsSummary();
+			summary.append($createTextNode("Title"));
+			summary.selectEnd();
+		});
+
+		await userEvent.click(control);
+		expect(readShape(editor)).toEqual([
+			["paragraph", ["Title"]],
+			["paragraph", ["One"]],
+			["paragraph", ["Two"]],
+		]);
+		expect(control).toHaveAttribute("aria-pressed", "false");
+	});
+
+	it("is active only while the selection is inside a details block", async () => {
+		const { editor } = renderEditor(<RichTextEditor.Details />);
+		const control = screen.getByRole("button", {
+			name: "Toggle collapsible section",
+		});
+
+		await fillDetails(editor, ($content) => $content.selectEnd());
+		expect(control).toHaveAttribute("aria-pressed", "true");
+
+		await updateEditor(editor, () => $getRoot().selectEnd());
+		expect(control).toHaveAttribute("aria-pressed", "false");
+	});
+
+	it("disables the details control in source code mode", async () => {
+		renderEditor(
+			<>
+				<RichTextEditor.Details />
+				<RichTextEditor.SourceCode />
+			</>,
+		);
+		const control = screen.getByRole("button", {
+			name: "Toggle collapsible section",
+		});
+		expect(control).not.toBeDisabled();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Switch between text/source code" }),
+		);
+		expect(control).toBeDisabled();
+	});
+
+	it("round trips details blocks through JSON", async () => {
+		const { editor } = renderEditor(null);
+		await fillDetails(editor, undefined, false);
+
+		const json = editor.getEditorState().toJSON();
+		const [details] = json.root.children as unknown as Record<
+			string,
+			unknown
+		>[];
+		expect(details).toMatchObject({
+			type: "details",
+			open: false,
+			children: [
+				{ type: "details-summary", children: [{ text: "Summary" }] },
+				{
+					type: "details-content",
+					children: [{ type: "paragraph", children: [{ text: "Body" }] }],
+				},
+			],
+		});
+
+		const shape = readShape(editor);
+
+		await act(async () => {
+			editor.update(() => $getRoot().clear(), { discrete: true });
+			editor.setEditorState(editor.parseEditorState(json));
+		});
+		expect(readShape(editor)).toEqual(shape);
+		expect(editor.getEditorState().read(() => $firstDetails().getOpen())).toBe(
+			false,
+		);
+	});
+
+	it("round trips details blocks through HTML in the @mantine/tiptap shape", async () => {
+		const { editor } = renderEditor(null);
+		await fillDetails(editor);
+
+		const html = editor
+			.getEditorState()
+			.read(() => $generateHtmlFromNodes(editor, null));
+		expect(html).toMatch(
+			/^<details open=""><summary><span[^>]*>Summary<\/span><\/summary><div data-type="detailsContent"><p[^>]*><span[^>]*>Body<\/span><\/p><\/div><\/details>/,
+		);
+
+		const shape = readShape(editor);
+		importHtml(editor, html);
+		expect(readShape(editor)).toEqual(shape);
+
+		importHtml(
+			editor,
+			'<details><summary>Title</summary><div data-type="detailsContent"><p>Text</p></div></details>',
+		);
+		expect(readShape(editor)).toEqual([
+			[
+				"details",
+				[
+					["details-summary", ["Title"]],
+					["details-content", [["paragraph", ["Text"]]]],
+				],
+			],
+		]);
+		expect(editor.getEditorState().read(() => $firstDetails().getOpen())).toBe(
+			false,
+		);
+
+		importHtml(editor, "<details open><summary>Title</summary>Loose</details>");
+		expect(readShape(editor)).toEqual([
+			[
+				"details",
+				[
+					["details-summary", ["Title"]],
+					["details-content", [["paragraph", ["Loose"]]]],
+				],
+			],
+		]);
+	});
+
+	it("keeps the details structure valid", async () => {
+		const { editor } = renderEditor(null);
+
+		await updateEditor(editor, () => {
+			const withoutSummary = $createDetailsNode(true).append(
+				$createDetailsContentNode().append($paragraph("Orphan content")),
+			);
+			const strayContent = $createDetailsContentNode().append(
+				$paragraph("Stray content"),
+			);
+			const straySummary = $createDetailsSummaryNode().append(
+				$createTextNode("Stray summary"),
+			);
+			const emptyContent = $createDetailsNode(true).append(
+				$createDetailsSummaryNode().append($createTextNode("Empty")),
+				$createDetailsContentNode(),
+			);
+			$getRoot()
+				.clear()
+				.append(withoutSummary, strayContent, straySummary, emptyContent);
+		});
+
+		expect(readShape(editor)).toEqual([
+			["paragraph", ["Orphan content"]],
+			["paragraph", ["Stray content"]],
+			["paragraph", ["Stray summary"]],
+			[
+				"details",
+				[
+					["details-summary", ["Empty"]],
+					["details-content", [["paragraph", []]]],
+				],
+			],
+		]);
+	});
+
+	it("keeps the summary when a block control is applied to it", async () => {
+		const { editor } = renderEditor(<RichTextEditor.H2 />);
+		await fillDetails(editor, (_content, summary) => summary.selectEnd());
+
+		await userEvent.click(screen.getByRole("button", { name: "Heading 2" }));
+		expect(readShape(editor)).toEqual([
+			[
+				"details",
+				[
+					["details-summary", ["Summary"]],
+					["details-content", [["paragraph", ["Body"]]]],
+				],
+			],
+			["paragraph", []],
+		]);
+	});
+
+	it("opens a closed details block and moves into the content on Enter in the summary", async () => {
+		const { editor } = renderEditor(null);
+		await fillDetails(
+			editor,
+			(_content, summary) => summary.selectEnd(),
+			false,
+		);
+
+		await updateEditor(editor, () => {
+			editor.dispatchCommand(INSERT_PARAGRAPH_COMMAND, undefined);
+		});
+
+		editor.getEditorState().read(() => {
+			const details = $firstDetails();
+			const selection = $getSelection();
+			expect(details.getOpen()).toBe(true);
+			expect($isRangeSelection(selection)).toBe(true);
+			expect(
+				$isRangeSelection(selection) &&
+					$isDetailsContentNode(
+						selection.anchor.getNode().getTopLevelElement()?.getParent(),
+					),
+			).toBe(true);
+		});
+		expect(readShape(editor)[0]).toEqual([
+			"details",
+			[
+				["details-summary", ["Summary"]],
+				["details-content", [["paragraph", ["Body"]]]],
+			],
+		]);
+	});
+
+	it("unwraps the details block on Backspace at the start of the summary", async () => {
+		const { editor } = renderEditor(null);
+		await fillDetails(editor, (_content, summary) => summary.selectStart());
+
+		await updateEditor(editor, () => {
+			editor.dispatchCommand(DELETE_CHARACTER_COMMAND, true);
+		});
+
+		expect(readShape(editor)).toEqual([
+			["paragraph", ["Summary"]],
+			["paragraph", ["Body"]],
+			["paragraph", []],
+		]);
+	});
+
+	it("moves to the summary on Backspace at the start of the content", async () => {
+		const { editor } = renderEditor(null);
+		await fillDetails(editor, ($content) => $content.selectStart());
+		const shape = readShape(editor);
+
+		await updateEditor(editor, () => {
+			editor.dispatchCommand(DELETE_CHARACTER_COMMAND, true);
+		});
+
+		expect(readShape(editor)).toEqual(shape);
+		editor.getEditorState().read(() => {
+			const selection = $getSelection();
+			expect(
+				$isRangeSelection(selection) &&
+					$isDetailsSummaryNode(selection.anchor.getNode().getParent()),
+			).toBe(true);
+		});
+	});
+
+	it("adds a paragraph when leaving a details block at the edge of the document", async () => {
+		const range = Range.prototype as Partial<Range>;
+		range.getBoundingClientRect = () => document.body.getBoundingClientRect();
+		const { editor } = renderEditor(null);
+
+		await updateEditor(editor, () => {
+			const details = $createDetailsNode(true).append(
+				$createDetailsSummaryNode().append($createTextNode("Summary")),
+				$createDetailsContentNode().append($paragraph("Body")),
+			);
+			$getRoot().clear().append(details);
+			details.selectEnd();
+		});
+
+		await act(async () => {
+			editor.dispatchCommand(
+				KEY_ARROW_DOWN_COMMAND,
+				new KeyboardEvent("keydown", { key: "ArrowDown" }),
+			);
+		});
+		expect(readShape(editor).map(([type]) => type)).toEqual([
+			"details",
+			"paragraph",
+		]);
+
+		await updateEditor(editor, () => $firstDetailsSummary().selectStart());
+		await act(async () => {
+			editor.dispatchCommand(
+				KEY_ARROW_UP_COMMAND,
+				new KeyboardEvent("keydown", { key: "ArrowUp" }),
+			);
+		});
+		expect(readShape(editor).map(([type]) => type)).toEqual([
+			"paragraph",
+			"details",
+			"paragraph",
+		]);
+		delete range.getBoundingClientRect;
+	});
+
+	it("toggles the details block from the summary marker and keeps the selection visible", async () => {
+		const { editor } = renderEditor(null);
+		await fillDetails(editor, ($content) => $content.selectEnd());
+
+		const details = contentElement().querySelector("[data-type='details']");
+		const content = details?.querySelector("[data-type='detailsContent']");
+		const toggle = details?.querySelector<HTMLElement>("[data-details-toggle]");
+
+		if (!toggle) {
+			throw new Error("Details toggle was not rendered");
+		}
+
+		expect(toggle).toHaveAttribute("contenteditable", "false");
+		expect(details).toHaveAttribute("data-open");
+		expect(content).not.toHaveAttribute("hidden");
+
+		await userEvent.click(toggle);
+		expect(details).not.toHaveAttribute("data-open");
+		expect(content).toHaveAttribute("hidden", "until-found");
+		editor.getEditorState().read(() => {
+			const selection = $getSelection();
+			expect(
+				$isRangeSelection(selection) &&
+					$isDetailsSummaryNode(selection.anchor.getNode().getParent()),
+			).toBe(true);
+		});
+
+		await userEvent.click(toggle);
+		expect(details).toHaveAttribute("data-open");
+		expect(content).not.toHaveAttribute("hidden");
+	});
+
+	describe("image upload", () => {
+		const originalUrl = {
+			createObjectURL: URL.createObjectURL,
+			revokeObjectURL: URL.revokeObjectURL,
+		};
+
+		beforeAll(() => {
+			for (const name of ["DragEvent", "ClipboardEvent"]) {
+				if (!(name in globalThis)) {
+					Object.assign(globalThis, { [name]: class extends Event {} });
+				}
+			}
+		});
+
+		beforeEach(() => {
+			Object.assign(URL, {
+				createObjectURL: jest.fn(() => "blob:preview"),
+				revokeObjectURL: jest.fn(),
+			});
+		});
+
+		afterEach(() => {
+			Object.assign(URL, originalUrl);
+			jest.useRealTimers();
+		});
+
+		it("disables the image upload control without onImageUpload and in source code mode", async () => {
+			const { unmount } = renderEditor(<RichTextEditor.ImageUpload />);
+			expect(
+				screen.getByRole("button", { name: "Upload image" }),
+			).toBeDisabled();
+			unmount();
+
+			renderEditor(
+				<>
+					<RichTextEditor.ImageUpload />
+					<RichTextEditor.SourceCode />
+				</>,
+				{ onImageUpload: async () => "/uploaded.png" },
+			);
+			const control = screen.getByRole("button", { name: "Upload image" });
+			expect(control).not.toBeDisabled();
+
+			await userEvent.click(
+				screen.getByRole("button", { name: "Switch between text/source code" }),
+			);
+			expect(control).toBeDisabled();
+		});
+
+		it("opens the file picker and passes the accept prop to it", async () => {
+			const { container } = renderEditor(
+				<RichTextEditor.ImageUpload accept="image/png" />,
+				{ onImageUpload: async () => "/uploaded.png" },
+			);
+			const input = fileInput(container);
+			const click = jest.spyOn(input, "click");
+
+			await userEvent.click(
+				screen.getByRole("button", { name: "Upload image" }),
+			);
+			expect(click).toHaveBeenCalled();
+			expect(input).toHaveAttribute("accept", "image/png");
+			expect(input).not.toHaveAttribute("multiple");
+		});
+
+		it("shows a placeholder while uploading and inserts the uploaded image", async () => {
+			const upload = deferred<string>();
+			const onImageUpload = jest.fn(() => upload.promise);
+			const { editor, container } = renderEditor(
+				<RichTextEditor.ImageUpload />,
+				{ onImageUpload },
+			);
+			await fillAndCollapse(editor, "Hello");
+
+			const file = imageFile();
+			await userEvent.upload(fileInput(container), file);
+			expect(onImageUpload).toHaveBeenCalledWith(file);
+
+			const placeholder = contentElement().querySelector("[data-uploading]");
+			expect(placeholder?.querySelector("img")).toHaveAttribute(
+				"src",
+				"blob:preview",
+			);
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({ type: "image", src: "" }),
+			]);
+			expect(readHtml(editor)).not.toContain("<img");
+
+			await act(async () => upload.resolve("/uploaded.png"));
+
+			expect(contentElement().querySelector("[data-uploading]")).toBeNull();
+			expect(contentElement().querySelector("img")).toHaveAttribute(
+				"src",
+				"/uploaded.png",
+			);
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({
+					type: "image",
+					src: "/uploaded.png",
+					alt: null,
+					title: null,
+				}),
+			]);
+			expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
+			expect(readText(editor)).toBe("Hello");
+		});
+
+		it("settles a placeholder that is deleted during the upload and restored by undo", async () => {
+			const upload = deferred<string>();
+			const { editor } = renderEditor(null, {
+				onImageUpload: () => upload.promise,
+			});
+			await fillAndCollapse(editor, "Hello");
+			await act(async () => {
+				editor.dispatchCommand(UPLOAD_IMAGES_COMMAND, [imageFile()]);
+			});
+			await updateEditor(editor, () => {
+				const paragraph = $createParagraphNode();
+				$getRoot().clear().append(paragraph);
+				paragraph.select();
+			});
+			expect(serializedImages(editor)).toEqual([]);
+			await act(async () => upload.resolve("/uploaded.png"));
+			await act(async () => {
+				editor.dispatchCommand(UNDO_COMMAND, undefined);
+			});
+
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({ src: "/uploaded.png" }),
+			]);
+		});
+
+		it("settles a placeholder when undo restores its uploading state", async () => {
+			const upload = deferred<string>();
+			const { editor } = renderEditor(null, {
+				onImageUpload: () => upload.promise,
+			});
+			await fillAndCollapse(editor, "Hello");
+			await act(async () => {
+				editor.dispatchCommand(UPLOAD_IMAGES_COMMAND, [imageFile()]);
+			});
+			await updateEditor(editor, () => {
+				$getRoot().append($paragraph("More"));
+			});
+			await act(async () => upload.resolve("/uploaded.png"));
+
+			for (const command of [UNDO_COMMAND, REDO_COMMAND]) {
+				await act(async () => {
+					editor.dispatchCommand(command, undefined);
+				});
+				expect(readText(editor).includes("More")).toBe(
+					command === REDO_COMMAND,
+				);
+				expect(serializedImages(editor)).toEqual([
+					expect.objectContaining({ src: "/uploaded.png" }),
+				]);
+				expect(contentElement().querySelector("[data-uploading]")).toBeNull();
+			}
+		});
+
+		it("removes a failed placeholder that undo restores after its removal", async () => {
+			jest.useFakeTimers({ doNotFake: ["queueMicrotask", "nextTick"] });
+			const { editor } = renderEditor(null, {
+				onImageUpload: () => Promise.reject(new Error("Upload failed")),
+			});
+			await fillAndCollapse(editor, "Hello");
+			await act(async () => {
+				editor.dispatchCommand(UPLOAD_IMAGES_COMMAND, [imageFile()]);
+			});
+			await updateEditor(editor, () => {
+				$getRoot().append($paragraph("More"));
+			});
+			await act(async () => {
+				jest.advanceTimersByTime(3000);
+			});
+			await act(async () => {
+				editor.dispatchCommand(UNDO_COMMAND, undefined);
+			});
+
+			expect(serializedImages(editor)).toEqual([]);
+			expect(readText(editor)).toBe("Hello");
+		});
+
+		it("sets alt and title from an object upload result", async () => {
+			const { editor } = renderEditor(null, {
+				onImageUpload: async () => ({
+					src: "/cat.png",
+					alt: "A cat",
+					title: "Cat",
+				}),
+			});
+			await fillAndCollapse(editor, "Hello");
+
+			await act(async () => {
+				editor.dispatchCommand(UPLOAD_IMAGES_COMMAND, [imageFile()]);
+			});
+
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({
+					src: "/cat.png",
+					alt: "A cat",
+					title: "Cat",
+				}),
+			]);
+			expect(readHtml(editor)).toContain(
+				'<img src="/cat.png" alt="A cat" title="Cat">',
+			);
+		});
+
+		it("marks a failed upload, calls onImageUploadError and removes the placeholder", async () => {
+			jest.useFakeTimers({ doNotFake: ["queueMicrotask", "nextTick"] });
+			const error = new Error("Upload failed");
+			const onImageUploadError = jest.fn();
+			const { editor } = renderEditor(null, {
+				onImageUpload: () => Promise.reject(error),
+				onImageUploadError,
+			});
+			await fillAndCollapse(editor, "Hello");
+
+			const file = imageFile();
+			await act(async () => {
+				editor.dispatchCommand(UPLOAD_IMAGES_COMMAND, [file]);
+			});
+
+			expect(onImageUploadError).toHaveBeenCalledWith(file, error);
+			expect(
+				contentElement().querySelector("[data-upload-error]"),
+			).not.toBeNull();
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({ src: "" }),
+			]);
+			expect(JSON.stringify(editor.getEditorState().toJSON())).not.toContain(
+				"blob:",
+			);
+			expect(readHtml(editor)).not.toContain("<img");
+
+			await act(async () => {
+				jest.advanceTimersByTime(3000);
+			});
+
+			expect(serializedImages(editor)).toEqual([]);
+			expect(contentElement().querySelector("img")).toBeNull();
+			expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
+		});
+
+		it("uploads pasted image files and leaves other pastes alone", async () => {
+			const onImageUpload = jest.fn(async () => "/pasted.png");
+			const { editor } = renderEditor(null, { onImageUpload });
+			await fillAndCollapse(editor, "Hello");
+
+			const paste = (files: File[]) => {
+				const event = pasteEvent(files);
+
+				act(() => {
+					editor.update(
+						() => {
+							editor.dispatchCommand(PASTE_COMMAND, event);
+						},
+						{ discrete: true },
+					);
+				});
+
+				return event;
+			};
+
+			const text = new File(["text"], "notes.txt", { type: "text/plain" });
+			paste([text]);
+			await act(async () => {});
+			expect(onImageUpload).not.toHaveBeenCalled();
+			expect(serializedImages(editor)).toEqual([]);
+
+			const file = imageFile();
+			const event = paste([text, file]);
+			expect(event.defaultPrevented).toBe(true);
+			expect(onImageUpload).toHaveBeenCalledTimes(0);
+
+			await act(async () => {});
+			expect(onImageUpload).toHaveBeenCalledTimes(1);
+			expect(onImageUpload).toHaveBeenCalledWith(file);
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({ src: "/pasted.png" }),
+			]);
+		});
+
+		it("does not upload pasted images without onImageUpload", async () => {
+			const { editor } = renderEditor(null);
+			await fillAndCollapse(editor, "Hello");
+
+			act(() => {
+				editor.update(
+					() => {
+						editor.dispatchCommand(PASTE_COMMAND, pasteEvent([imageFile()]));
+					},
+					{ discrete: true },
+				);
+			});
+
+			await act(async () => {});
+			expect(serializedImages(editor)).toEqual([]);
+			expect(URL.createObjectURL).not.toHaveBeenCalled();
+		});
+
+		it("inserts an image with INSERT_IMAGE_COMMAND", async () => {
+			const { editor } = renderEditor(null);
+			await fillAndCollapse(editor, "Hello");
+
+			await act(async () => {
+				editor.dispatchCommand(INSERT_IMAGE_COMMAND, {
+					src: "/inserted.png",
+					alt: "Inserted",
+				});
+			});
+
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({ src: "/inserted.png", alt: "Inserted" }),
+			]);
+		});
+
+		it("selects an image on click", async () => {
+			const { editor } = renderEditor(null);
+			await fillAndCollapse(editor, "Hello");
+			await act(async () => {
+				editor.dispatchCommand(INSERT_IMAGE_COMMAND, { src: "/a.png" });
+			});
+
+			const image = contentElement().querySelector("img");
+
+			if (!image) {
+				throw new Error("Image was not rendered");
+			}
+
+			await userEvent.click(image);
+			expect(
+				editor.getEditorState().read(() => {
+					const selection = $getSelection();
+					return $isNodeSelection(selection)
+						? selection.getNodes().map((node) => node.getType())
+						: [];
+				}),
+			).toEqual(["image"]);
+			expect(image.parentElement).toHaveClass("imageSelected");
+		});
+
+		it("round trips images through JSON and HTML", async () => {
+			const { editor } = renderEditor(null);
+
+			await updateEditor(editor, () => {
+				$getRoot()
+					.clear()
+					.append(
+						$createParagraphNode().append(
+							$createImageNode({
+								src: "/photo.png",
+								alt: "Photo",
+								title: "A photo",
+								width: 320,
+								height: 200,
+							}),
+						),
+					);
+			});
+
+			const json = editor.getEditorState().toJSON();
+			expect(serializedImages(editor)).toEqual([
+				{
+					type: "image",
+					version: 1,
+					src: "/photo.png",
+					alt: "Photo",
+					title: "A photo",
+					width: 320,
+					height: 200,
+				},
+			]);
+
+			await act(async () => {
+				editor.update(() => $getRoot().clear(), { discrete: true });
+				editor.setEditorState(editor.parseEditorState(json));
+			});
+			expect(editor.getEditorState().toJSON()).toEqual(json);
+
+			const html = readHtml(editor);
+			expect(html).toContain(
+				'<img src="/photo.png" alt="Photo" title="A photo" width="320" height="200">',
+			);
+
+			importHtml(editor, html);
+			expect(editor.getEditorState().toJSON()).toEqual(json);
+
+			importHtml(editor, '<p>Text</p><img src="/tiptap.png" alt="Tiptap">');
+			expect(serializedImages(editor)).toEqual([
+				expect.objectContaining({ src: "/tiptap.png", alt: "Tiptap" }),
+			]);
+			expect(readShape(editor)).toEqual([
+				["paragraph", ["Text"]],
+				["paragraph", [""]],
+			]);
+		});
+	});
+
+	it("throws when a control is rendered outside RichTextEditor", () => {
+		const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+		expect(() => render(<RichTextEditor.Bold />)).toThrow(
+			"RichTextEditor component was not found in the tree",
+		);
+		spy.mockRestore();
+	});
+});
+
+function withEditor<P extends object>(Component: React.ComponentType<P>) {
+	return function Wrapped(props: P) {
+		return (
+			<RichTextEditor>
+				<Component {...props} />
+			</RichTextEditor>
+		);
+	};
+}
+
+describe("@mantine-bites/lexical/RichTextEditorToolbar", () => {
+	tests.itSupportsSystemProps<
+		RichTextEditorToolbarProps,
+		RichTextEditorToolbarStylesNames
+	>({
+		component: withEditor(RichTextEditor.Toolbar),
+		props: {},
+		styleProps: true,
+		children: true,
+		mod: true,
+		selector: '[role="toolbar"]',
+		providerName: null,
+	});
+});
+
+describe("@mantine-bites/lexical/RichTextEditorControlsGroup", () => {
+	tests.itSupportsSystemProps<
+		RichTextEditorControlsGroupProps,
+		RichTextEditorControlsGroupStylesNames
+	>({
+		component: withEditor(RichTextEditor.ControlsGroup),
+		props: {},
+		styleProps: true,
+		children: true,
+		selector: '[role="group"]',
+		providerName: null,
+	});
+});
+
+describe("@mantine-bites/lexical/RichTextEditorControl", () => {
+	tests.itSupportsSystemProps<
+		RichTextEditorControlProps,
+		RichTextEditorControlStylesNames
+	>({
+		component: withEditor(RichTextEditor.Control),
+		props: {},
+		styleProps: true,
+		children: true,
+		mod: true,
+		selector: "button",
+		providerName: null,
+	});
+});
+
+describe("@mantine-bites/lexical/RichTextEditorContent", () => {
+	tests.itSupportsSystemProps<
+		RichTextEditorContentProps,
+		RichTextEditorContentStylesNames
+	>({
+		component: withEditor(RichTextEditor.Content),
+		props: {},
+		styleProps: true,
+		mod: true,
+		selector: ".mantine-RichTextEditor-content",
+		providerName: null,
+	});
+});
