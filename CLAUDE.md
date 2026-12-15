@@ -9,6 +9,7 @@ Mantine bites is a monorepo containing bite-sized Mantine extensions. Each exten
 **Current packages:**
 - `lexical` - Rich text editor built on Lexical, the counterpart of `@mantine/tiptap` (see [Lexical package](#lexical-package))
 - `lightbox` - Full-screen image lightbox with thumbnails, zoom, fullscreen, and carousel navigation
+- `recurrence-input` - Input for repeat rules that outputs an RFC 5545 RRULE string (see [Recurrence input package](#recurrence-input-package))
 
 **Current tools:**
 - `form-builder` - Visual form builder on the docs site that generates `@mantine/form` code (not a published package, see [Docs site tools](#docs-site-tools))
@@ -25,6 +26,7 @@ mantine-bites/
 ├── packages/
 │   ├── lexical/            # Lexical rich text editor package
 │   ├── lightbox/           # Lightbox extension package
+│   ├── recurrence-input/   # Repeat rule input package
 │   ├── rollup-config/      # Shared Rollup build configuration
 │   └── typescript-config/  # Shared TypeScript configurations
 └── scripts/
@@ -229,6 +231,20 @@ Styles API selectors, data attributes, label keys, and theme component names mat
 `RichTextEditor.SlashMenu` has no `@mantine/tiptap` counterpart. `$getSlashMatch` in `src/utils/slashMatch.ts` finds the slash before the caret and `useSlashMatch` tracks it, including slashes dismissed with Escape or restored by undo. The menu is a Mantine `Combobox` anchored to a hidden element that is moved to the slash. Focus stays in the content, so keys are handled with Lexical commands that are registered only while the menu is open. Commands live in `DEFAULT_SLASH_COMMANDS` in `src/slashCommands.ts`, and each one needs an `isDisabled` that leaves it out when its extension is missing.
 
 Lexical is pre-1.0 and its minor releases break, so every `lexical` and `@lexical/*` peer and dev dependency is pinned to the same minor (currently `^0.54.0`) and they are bumped together. Lexical ships ESM only, so the package's `jest.config.cjs` runs `esbuild-jest` over `lexical`, `@lexical/*`, and `@preact` in `node_modules` through `transformIgnorePatterns`.
+
+## Recurrence Input Package
+
+`@mantine-bites/recurrence-input` exports `RecurrenceInput`, a button input that opens its controls in a `Popover` or `Modal`. The controls are the internal `RecurrenceControls` in `src/components/`, which is not exported and shares the styles and context of the input. The value is a bare RRULE string or `null`, and it is the only state. Controls parse it with `parseRecurrenceRule`, edit the resulting `RecurrenceRule`, and write it back with `stringifyRecurrenceRule`.
+
+`rrule` is a dev dependency only. Tests expand our output with it, the same way `@mantine/schedule` does.
+
+`BYSETPOS` counts across the whole year in a yearly rule, not within each month. A `workday` rule can therefore only have one month. The controls disable the option while several months are selected, and `BYSETPOS` with several `BYMONTH` values parses as `unsupported`.
+
+A rule the controls cannot show must parse as `unsupported`, never as a supported rule with parts left out, because any edit rewrites the whole string. `onChange` must not run until the user changes something.
+
+`UNTIL` is written as `YYYYMMDDT235959`, because schedule reads a date without a time as midnight and drops events on the last day. A parsed `UNTIL` keeps its text in `end.until` until the date changes. Dates stay `YYYY-MM-DD` strings and `DateParts`, so no local `Date` can shift them by a day.
+
+`RecurrenceInput` sets `closeOnEscape={false}` on `Popover` and handles Escape itself, so that Escape closes an open select or calendar before it closes the dropdown. Controls inside the popover render with `withinPortal={false}`, otherwise a click on an option counts as a click outside.
 
 ## Docs Site Tools
 

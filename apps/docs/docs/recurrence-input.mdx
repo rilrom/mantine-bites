@@ -1,0 +1,133 @@
+import { InstallScript } from '../components/InstallScript/InstallScript';
+import * as demos from '../demos/recurrence-input';
+
+## Compatibility
+
+| `@mantine-bites/recurrence-input` | Mantine |
+| --------------------------------- | ------- |
+| 1.x                               | v9      |
+
+## Installation
+
+<InstallScript packages="@mantine/dates dayjs @mantine-bites/recurrence-input" />
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+// ‼️ import recurrence-input styles after core and dates package styles
+import '@mantine-bites/recurrence-input/styles.css';
+```
+
+## Usage
+
+`RecurrenceInput` edits a repeat rule and outputs an [RFC 5545](https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10) `RRULE` string without the `RRULE:` prefix, or `null` when the event does not repeat.
+
+Set `startDate` to the first day of the event. It sets the weekday, day and month of a new rule, and defaults to today.
+
+<Demo data={demos.usage} />
+
+## Input props
+
+`RecurrenceInput` supports the props of the Mantine [`Input`](https://mantine.dev/core/input/) and `Input.Wrapper` components.
+
+<Demo data={demos.configurator} />
+
+## Modal
+
+Set `dropdownType="modal"` to open the controls in a [`Modal`](https://mantine.dev/core/modal/) instead of a popover. Use `modalProps` and `popoverProps` to configure them.
+
+<Demo data={demos.modal} />
+
+## Dropdown width
+
+The popover is as wide as the input by default. Set `popoverProps.width` to change it, for example when the input is too narrow to fit the controls:
+
+```tsx
+<RecurrenceInput popoverProps={{ width: 340 }} />
+```
+
+## Dropdown opened state
+
+Use `dropdownOpened`, `onDropdownOpen` and `onDropdownClose` to control the popover or modal, or `defaultDropdownOpened` to open it on mount.
+
+## Usage with @mantine/form
+
+Use `form.getInputProps` to connect the input to [`@mantine/form`](https://mantine.dev/form/use-form/).
+
+<Demo data={demos.form} />
+
+## Usage with @mantine/schedule
+
+Pass the value to `recurrence.rrule` of a [`@mantine/schedule`](https://mantine.dev/schedule/getting-started/) event.
+
+<Demo data={demos.schedule} />
+
+## Supported rules
+
+| Rule    | Parts                                                                           |
+| ------- | ------------------------------------------------------------------------------- |
+| Daily   | `INTERVAL`                                                                      |
+| Weekly  | `INTERVAL`, `BYDAY` with any weekdays                                           |
+| Monthly | `INTERVAL`, `BYMONTHDAY` with any days from 1 to 31 or -1, or a `BYDAY` position |
+| Yearly  | Same as monthly, with any months in `BYMONTH`                                   |
+| End     | None, `UNTIL` or `COUNT`                                                        |
+
+A `BYDAY` position is the first to fifth, or the last, of one weekday in the month, such as `BYDAY=-1FR`. It can also be any day from Monday to Friday, such as `BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1` for the last weekday of the month. A yearly rule can only use this with one month, because `BYSETPOS` counts across the whole year.
+
+A daily rule with `BYDAY` and no interval is shown as a weekly rule, which has the same dates.
+
+`WKST` is added to weekly rules with an interval above 1 when `firstDayOfWeek` is not Monday, because it changes their dates.
+
+## Custom rules
+
+Rules that the controls cannot show, such as every Friday the 13th, are displayed as text. The value is kept until the user replaces it. Invalid values are handled the same way.
+
+<Demo data={demos.customRule} />
+
+## End dates
+
+The end date is written as the last second of the day without a time zone, such as `UNTIL=20261231T235959`, so events on that day are included.
+
+RFC 5545 requires `UNTIL` in UTC for events with a time zone, and without a time for all-day events. Convert the value if your calendar service checks this.
+
+## Summary
+
+Use `getRecurrenceSummary` to display the text of a rule outside of the input.
+
+<Demo data={demos.summary} />
+
+## Localization
+
+Use `labels` to localize the text, including `labels.summary` for the text shown in the input. Labels you leave out fall back to `DEFAULT_RECURRENCE_INPUT_LABELS`.
+
+Set `locale` to translate weekdays, months and dates, and import the matching `dayjs` locale. `locale` and `firstDayOfWeek` default to the values of [`DatesProvider`](https://mantine.dev/dates/getting-started/#datesprovider).
+
+<Demo data={demos.localization} />
+
+## Parsing rules
+
+Use `parseRecurrenceRule` to turn a string into an object, and `stringifyRecurrenceRule` to turn it back.
+
+```tsx
+import { parseRecurrenceRule, stringifyRecurrenceRule } from '@mantine-bites/recurrence-input';
+
+parseRecurrenceRule('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE');
+// {
+//   status: 'supported',
+//   rule: { frequency: 'weekly', interval: 2, weekdays: [1, 3], end: { type: 'never' } },
+// }
+
+parseRecurrenceRule('FREQ=HOURLY'); // { status: 'unsupported' }
+parseRecurrenceRule('hello'); // { status: 'invalid' }
+
+stringifyRecurrenceRule({
+  frequency: 'weekly',
+  interval: 2,
+  weekdays: [1, 3],
+  end: { type: 'count', count: 10 },
+}); // FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=10
+```
+
+Set `startDate` in the second argument of `parseRecurrenceRule` to read rules that leave out the weekday, day or month.

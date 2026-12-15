@@ -1,0 +1,77 @@
+{
+	"name": "@mantine-bites/recurrence-input",
+	"version": "1.0.0",
+	"description": "input for repeat rules that outputs an RFC 5545 RRULE string",
+	"license": "MIT",
+	"type": "module",
+	"keywords": [
+		"extension",
+		"mantine",
+		"recurrence",
+		"rrule",
+		"repeat",
+		"schedule"
+	],
+	"main": "./dist/cjs/index.cjs",
+	"module": "./dist/esm/index.mjs",
+	"types": "./dist/types/index.d.ts",
+	"exports": {
+		".": {
+			"import": {
+				"types": "./dist/types/index.d.mts",
+				"default": "./dist/esm/index.mjs"
+			},
+			"require": {
+				"types": "./dist/types/index.d.ts",
+				"default": "./dist/cjs/index.cjs"
+			}
+		},
+		"./styles.css": "./dist/styles.css",
+		"./styles.layer.css": "./dist/styles.layer.css"
+	},
+	"files": [
+		"dist"
+	],
+	"peerDependencies": {
+		"@mantine/core": ">=9.0.0",
+		"@mantine/dates": ">=9.0.0",
+		"@mantine/hooks": ">=9.0.0",
+		"dayjs": ">=1.0.0",
+		"react": "^19.2.x",
+		"react-dom": "^19.2.x"
+	},
+	"devDependencies": {
+		"@mantine-bites/rollup-config": "workspace:*",
+		"@mantine-bites/typescript-config": "workspace:*",
+		"@mantine-tests/core": "^2.1.0",
+		"@mantine/core": "^9.7.1",
+		"@mantine/dates": "^9.7.1",
+		"@mantine/form": "^9.7.1",
+		"@mantine/hooks": "^9.7.1",
+		"@testing-library/dom": "^10.4.0",
+		"@testing-library/jest-dom": "^6.6.3",
+		"@testing-library/react": "^16.3.0",
+		"@testing-library/user-event": "^14.6.1",
+		"@types/jest": "^29.5.14",
+		"@types/react": "^19.2.14",
+		"@types/react-dom": "^19",
+		"dayjs": "^1.11.23",
+		"esbuild-jest": "^0.5.0",
+		"identity-obj-proxy": "^3.0.0",
+		"jest": "^29.7.0",
+		"jest-axe": "^10.0.0",
+		"jest-environment-jsdom": "^29.7.0",
+		"react": "^19.2.5",
+		"react-dom": "^19.2.5",
+		"rollup": "^4.59.1",
+		"rrule": "^2.8.1"
+	},
+	"scripts": {
+		"build": "rollup -c && tsx ../../scripts/generate-dts.ts && tsx ../../scripts/prepare-css.ts",
+		"test": "jest",
+		"tsc": "tsc --noEmit",
+		"lint": "pnpm lint:biome && pnpm lint:styles",
+		"lint:biome": "biome check --write .",
+		"lint:styles": "stylelint --fix=strict \"**/*.module.css\""
+	}
+}

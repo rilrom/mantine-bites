@@ -3115,5 +3115,553 @@
 	"ZoomOut": {
 		"description": "",
 		"props": {}
+	},
+	"RecurrenceInput": {
+		"props": {
+			"clearButtonProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the clear button",
+				"name": "clearButtonProps",
+				"required": false,
+				"type": {
+					"name": "InputClearButtonProps"
+				}
+			},
+			"clearSectionMode": {
+				"defaultValue": null,
+				"description": "Determines how the clear button and <code>rightSection</code> are rendered, <code>'both'</code> by default",
+				"name": "clearSectionMode",
+				"required": false,
+				"type": {
+					"name": "ClearSectionMode",
+					"raw": "ClearSectionMode | undefined",
+					"value": [
+						{
+							"value": "undefined"
+						},
+						{
+							"value": "\"both\""
+						},
+						{
+							"value": "\"rightSection\""
+						},
+						{
+							"value": "\"clear\""
+						}
+					]
+				}
+			},
+			"clearable": {
+				"defaultValue": null,
+				"description": "Displays a clear button in the right section when there is a value, <code>false</code> by default",
+				"name": "clearable",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"defaultDropdownOpened": {
+				"defaultValue": null,
+				"description": "Uncontrolled dropdown initial opened state",
+				"name": "defaultDropdownOpened",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"defaultValue": {
+				"defaultValue": null,
+				"description": "Uncontrolled default value",
+				"name": "defaultValue",
+				"required": false,
+				"type": {
+					"name": "string | null"
+				}
+			},
+			"dropdownOpened": {
+				"defaultValue": null,
+				"description": "Controlled dropdown opened state",
+				"name": "dropdownOpened",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"dropdownType": {
+				"defaultValue": null,
+				"description": "Type of the dropdown, <code>'popover'</code> by default",
+				"name": "dropdownType",
+				"required": false,
+				"type": {
+					"name": "\"popover\" | \"modal\"",
+					"raw": "\"popover\" | \"modal\" | undefined",
+					"value": [
+						{
+							"value": "undefined"
+						},
+						{
+							"value": "\"popover\""
+						},
+						{
+							"value": "\"modal\""
+						}
+					]
+				}
+			},
+			"firstDayOfWeek": {
+				"defaultValue": null,
+				"description": "First day of the week from <code>0</code> (Sunday) to <code>6</code> (Saturday), value of <code>DatesProvider</code> by default",
+				"name": "firstDayOfWeek",
+				"required": false,
+				"type": {
+					"name": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+					"raw": "DayOfWeek | undefined",
+					"value": [
+						{
+							"value": "undefined"
+						},
+						{
+							"value": "0"
+						},
+						{
+							"value": "1"
+						},
+						{
+							"value": "2"
+						},
+						{
+							"value": "3"
+						},
+						{
+							"value": "4"
+						},
+						{
+							"value": "5"
+						},
+						{
+							"value": "6"
+						}
+					]
+				}
+			},
+			"labels": {
+				"defaultValue": null,
+				"description": "Text overrides, merged with the English defaults",
+				"name": "labels",
+				"required": false,
+				"type": {
+					"name": "Partial<RecurrenceInputLabels>"
+				}
+			},
+			"locale": {
+				"defaultValue": null,
+				"description": "<code>dayjs</code> locale for weekday names, month names, and dates, value of <code>DatesProvider</code> by default",
+				"name": "locale",
+				"required": false,
+				"type": {
+					"name": "string"
+				}
+			},
+			"modalProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the <code>Modal</code> component",
+				"name": "modalProps",
+				"required": false,
+				"type": {
+					"name": "Partial<Omit<ModalProps, \"children\">>"
+				}
+			},
+			"onChange": {
+				"defaultValue": null,
+				"description": "Called with a bare <code>RRULE</code> string, or <code>null</code> when the event does not repeat",
+				"name": "onChange",
+				"required": false,
+				"type": {
+					"name": "(value: string | null) => void"
+				}
+			},
+			"onDropdownClose": {
+				"defaultValue": null,
+				"description": "Called when the dropdown closes",
+				"name": "onDropdownClose",
+				"required": false,
+				"type": {
+					"name": "() => void"
+				}
+			},
+			"onDropdownOpen": {
+				"defaultValue": null,
+				"description": "Called when the dropdown opens",
+				"name": "onDropdownOpen",
+				"required": false,
+				"type": {
+					"name": "() => void"
+				}
+			},
+			"placeholder": {
+				"defaultValue": null,
+				"description": "Text displayed when the event does not repeat, <code>labels.none</code> by default",
+				"name": "placeholder",
+				"required": false,
+				"type": {
+					"name": "string"
+				}
+			},
+			"popoverProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the <code>Popover</code> component",
+				"name": "popoverProps",
+				"required": false,
+				"type": {
+					"name": "Partial<Omit<PopoverProps, \"children\">>"
+				}
+			},
+			"readOnly": {
+				"defaultValue": null,
+				"description": "Shows the rule without letting the user change it, <code>false</code> by default",
+				"name": "readOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"startDate": {
+				"defaultValue": null,
+				"description": "First day of the event in <code>YYYY-MM-DD</code> format, a time after the date is ignored. Sets the weekday, day, and month of a new rule, today by default",
+				"name": "startDate",
+				"required": false,
+				"type": {
+					"name": "string | null"
+				}
+			},
+			"value": {
+				"defaultValue": null,
+				"description": "Controlled RFC 5545 <code>RRULE</code> string, <code>null</code> when the event does not repeat",
+				"name": "value",
+				"required": false,
+				"type": {
+					"name": "string | null"
+				}
+			}
+		}
+	},
+	"ControlSelect": {
+		"description": "",
+		"props": {}
+	},
+	"EndField": {
+		"props": {
+			"onChange": {
+				"defaultValue": null,
+				"description": "",
+				"name": "onChange",
+				"required": true,
+				"type": {
+					"name": "(rule: RecurrenceRule) => void"
+				}
+			},
+			"rule": {
+				"defaultValue": null,
+				"description": "",
+				"name": "rule",
+				"required": true,
+				"type": {
+					"name": "RecurrenceRule"
+				}
+			}
+		}
+	},
+	"NumericInput": {
+		"props": {
+			"onChange": {
+				"defaultValue": null,
+				"description": "",
+				"name": "onChange",
+				"required": true,
+				"type": {
+					"name": "(value: number) => void"
+				}
+			},
+			"value": {
+				"defaultValue": null,
+				"description": "",
+				"name": "value",
+				"required": true,
+				"type": {
+					"name": "number"
+				}
+			}
+		}
+	},
+	"OnField": {
+		"props": {
+			"onChange": {
+				"defaultValue": null,
+				"description": "",
+				"name": "onChange",
+				"required": true,
+				"type": {
+					"name": "(rule: MonthlyRecurrenceRule | YearlyRecurrenceRule) => void"
+				}
+			},
+			"rule": {
+				"defaultValue": null,
+				"description": "",
+				"name": "rule",
+				"required": true,
+				"type": {
+					"name": "MonthlyRecurrenceRule | YearlyRecurrenceRule"
+				}
+			}
+		}
+	},
+	"RecurrenceControls": {
+		"props": {
+			"controlProps": {
+				"defaultValue": null,
+				"description": "",
+				"name": "controlProps",
+				"required": true,
+				"type": {
+					"name": "{ size: (string & {}) | MantineSize; radius: MantineRadius | undefined; attributes: Record<\"input\" | \"root\", Record<string, boolean>> | undefined; }"
+				}
+			},
+			"firstDayOfWeek": {
+				"defaultValue": null,
+				"description": "",
+				"name": "firstDayOfWeek",
+				"required": true,
+				"type": {
+					"name": "DayOfWeek",
+					"raw": "DayOfWeek",
+					"value": [
+						{
+							"value": "0"
+						},
+						{
+							"value": "1"
+						},
+						{
+							"value": "2"
+						},
+						{
+							"value": "3"
+						},
+						{
+							"value": "4"
+						},
+						{
+							"value": "5"
+						},
+						{
+							"value": "6"
+						}
+					]
+				}
+			},
+			"getStyles": {
+				"defaultValue": null,
+				"description": "",
+				"name": "getStyles",
+				"required": true,
+				"type": {
+					"name": "GetStylesApi<{ props: RecurrenceInputProps; ref: HTMLButtonElement; stylesNames: RecurrenceInputStylesNames; vars: RecurrenceInputCssVariables; variant: InputVariant; }>"
+				}
+			},
+			"labels": {
+				"defaultValue": null,
+				"description": "",
+				"name": "labels",
+				"required": true,
+				"type": {
+					"name": "RecurrenceInputLabels"
+				}
+			},
+			"locale": {
+				"defaultValue": null,
+				"description": "",
+				"name": "locale",
+				"required": true,
+				"type": {
+					"name": "string"
+				}
+			},
+			"onChange": {
+				"defaultValue": null,
+				"description": "",
+				"name": "onChange",
+				"required": true,
+				"type": {
+					"name": "(value: string | null) => void"
+				}
+			},
+			"startDate": {
+				"defaultValue": null,
+				"description": "",
+				"name": "startDate",
+				"required": true,
+				"type": {
+					"name": "string | null"
+				}
+			},
+			"value": {
+				"defaultValue": null,
+				"description": "",
+				"name": "value",
+				"required": true,
+				"type": {
+					"name": "string | null"
+				}
+			},
+			"withinPortal": {
+				"defaultValue": null,
+				"description": "",
+				"name": "withinPortal",
+				"required": true,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"ToggleGroup": {
+		"props": {
+			"aria-describedby": {
+				"defaultValue": null,
+				"description": "",
+				"name": "aria-describedby",
+				"required": false,
+				"type": {
+					"name": "string"
+				}
+			},
+			"aria-label": {
+				"defaultValue": null,
+				"description": "",
+				"name": "aria-label",
+				"required": false,
+				"type": {
+					"name": "string"
+				}
+			},
+			"aria-labelledby": {
+				"defaultValue": null,
+				"description": "",
+				"name": "aria-labelledby",
+				"required": false,
+				"type": {
+					"name": "string"
+				}
+			},
+			"columns": {
+				"defaultValue": null,
+				"description": "",
+				"name": "columns",
+				"required": true,
+				"type": {
+					"name": "number"
+				}
+			},
+			"groupSelector": {
+				"defaultValue": null,
+				"description": "",
+				"name": "groupSelector",
+				"required": true,
+				"type": {
+					"name": "\"weekdays\" | \"days\" | \"months\"",
+					"raw": "\"weekdays\" | \"days\" | \"months\"",
+					"value": [
+						{
+							"value": "\"weekdays\""
+						},
+						{
+							"value": "\"days\""
+						},
+						{
+							"value": "\"months\""
+						}
+					]
+				}
+			},
+			"itemSelector": {
+				"defaultValue": null,
+				"description": "",
+				"name": "itemSelector",
+				"required": true,
+				"type": {
+					"name": "\"weekday\" | \"day\" | \"month\"",
+					"raw": "\"weekday\" | \"day\" | \"month\"",
+					"value": [
+						{
+							"value": "\"weekday\""
+						},
+						{
+							"value": "\"day\""
+						},
+						{
+							"value": "\"month\""
+						}
+					]
+				}
+			},
+			"items": {
+				"defaultValue": null,
+				"description": "",
+				"name": "items",
+				"required": true,
+				"type": {
+					"name": "ToggleGroupItem<T>[]"
+				}
+			},
+			"onChange": {
+				"defaultValue": null,
+				"description": "",
+				"name": "onChange",
+				"required": true,
+				"type": {
+					"name": "(value: T[]) => void"
+				}
+			},
+			"single": {
+				"defaultValue": null,
+				"description": "Selects the clicked item instead of adding it, <code>false</code> by default",
+				"name": "single",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"value": {
+				"defaultValue": null,
+				"description": "",
+				"name": "value",
+				"required": true,
+				"type": {
+					"name": "T[]"
+				}
+			}
+		}
+	},
+	"WeekdaysField": {
+		"props": {
+			"onChange": {
+				"defaultValue": null,
+				"description": "",
+				"name": "onChange",
+				"required": true,
+				"type": {
+					"name": "(rule: WeeklyRecurrenceRule) => void"
+				}
+			},
+			"rule": {
+				"defaultValue": null,
+				"description": "",
+				"name": "rule",
+				"required": true,
+				"type": {
+					"name": "WeeklyRecurrenceRule"
+				}
+			}
+		}
 	}
 }

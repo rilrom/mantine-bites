@@ -1,0 +1,122 @@
+.input {
+  cursor: pointer;
+  line-height: unset;
+
+  &[data-read-only] {
+    cursor: default;
+  }
+}
+
+.dropdown {
+  max-width: calc(100vw - var(--mantine-spacing-md));
+}
+
+.controls {
+  --recurrence-input-fz: var(--mantine-font-size-sm);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  font-size: var(--recurrence-input-fz);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+}
+
+.fieldLabel {
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.select {
+  flex: 1;
+  min-width: 0;
+}
+
+.numberInput {
+  flex: 1;
+  min-width: 0;
+  max-width: rem(96px);
+}
+
+.dateInput {
+  flex: 1.4;
+  min-width: 0;
+}
+
+.unit {
+  flex: 1;
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(6px);
+}
+
+.days,
+.months {
+  display: grid;
+  gap: rem(6px);
+}
+
+.days {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(rem(28px), calc((100% - 6 * rem(6px)) / 7)), 1fr)
+  );
+}
+
+.months {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(rem(48px), calc((100% - 3 * rem(6px)) / 4)), 1fr)
+  );
+}
+
+.day,
+.month {
+  width: 100%;
+  min-width: 0;
+}
+
+.day[data-last-day] {
+  grid-column: span 4;
+}
+
+.weekday,
+.day,
+.month {
+  font-size: var(--recurrence-input-fz);
+
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
+}
+
+.hint {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.custom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.customRule {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

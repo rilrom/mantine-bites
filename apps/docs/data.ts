@@ -106,4 +106,18 @@ export const PACKAGES_DATA: Record<string, PackageData> = {
 		],
 		componentsStyles: ["RichTextEditor"],
 	},
+	"recurrence-input": {
+		packageName: `@${REPO_NAME}/recurrence-input`,
+		packageDescription:
+			"Input for repeat rules that outputs an RFC 5545 RRULE string",
+		mdxFileUrl: `https://github.com/rilrom/${REPO_NAME}/blob/main/apps/docs/docs/recurrence-input.mdx`,
+		repositoryUrl: REPO_URL,
+		licenseUrl: `https://github.com/rilrom/${REPO_NAME}/blob/main/LICENSE`,
+		author: {
+			name: "Riley Langbein",
+			githubUsername: "rilrom",
+		},
+		componentsProps: ["RecurrenceInput"],
+		componentsStyles: ["RecurrenceInput"],
+	},
 };

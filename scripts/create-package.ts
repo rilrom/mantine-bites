@@ -444,7 +444,9 @@ async function patchDataTs(slug: string, description: string): Promise<void> {
 
 	const c = toPascalCase(slug);
 
-	const newEntry = `\t${slug}: {
+	const key = slug.includes("-") ? `"${slug}"` : slug;
+
+	const newEntry = `\t${key}: {
 \t\tpackageName: \`@\${REPO_NAME}/${slug}\`,
 \t\tpackageDescription: ${JSON.stringify(description)},
 \t\tmdxFileUrl: \`https://github.com/rilrom/\${REPO_NAME}/blob/main/apps/docs/docs/${slug}.mdx\`,
