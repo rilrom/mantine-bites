@@ -1,10 +1,2591 @@
 {
+	"RichTextEditor": {
+		"props": {
+			"children": {
+				"defaultValue": null,
+				"description": "Toolbar, content, and any Lexical plugins",
+				"name": "children",
+				"required": false,
+				"type": {
+					"name": "React.ReactNode"
+				}
+			},
+			"editor": {
+				"defaultValue": null,
+				"description": "Editor created with <code>useRichTextEditor</code> or <code>createRichTextEditor</code>",
+				"name": "editor",
+				"required": true,
+				"type": {
+					"name": "LexicalEditorWithDispose"
+				}
+			},
+			"labels": {
+				"defaultValue": null,
+				"description": "Labels used in controls and editors, use to localize the component",
+				"name": "labels",
+				"required": false,
+				"type": {
+					"name": "Partial<RichTextEditorLabels>"
+				}
+			},
+			"onSourceCodeTextSwitch": {
+				"defaultValue": null,
+				"description": "Called when <code>RichTextEditor.SourceCode</code> switches between the rich text and the HTML source",
+				"name": "onSourceCodeTextSwitch",
+				"required": false,
+				"type": {
+					"name": "(isSourceCodeModeActive: boolean) => void"
+				}
+			},
+			"withCodeHighlightStyles": {
+				"defaultValue": null,
+				"description": "Determines whether code highlight token styles are applied to code blocks, <code>true</code> by default",
+				"name": "withCodeHighlightStyles",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"withTypographyStyles": {
+				"defaultValue": null,
+				"description": "Determines whether typography styles are applied to the content, <code>true</code> by default",
+				"name": "withTypographyStyles",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorContent": {
+		"props": {
+			"editableProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the Lexical <code>ContentEditable</code> element",
+				"name": "editableProps",
+				"required": false,
+				"type": {
+					"name": "Omit<ContentEditableProps & RefAttributes<HTMLDivElement>, \"aria-placeholder\" | \"placeholder\">"
+				}
+			},
+			"placeholder": {
+				"defaultValue": null,
+				"description": "Text displayed when the editor is empty, also used as <code>aria-placeholder</code>",
+				"name": "placeholder",
+				"required": false,
+				"type": {
+					"name": "string"
+				}
+			}
+		}
+	},
+	"RichTextEditorControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorControlsGroup": {
+		"description": "",
+		"props": {}
+	},
+	"RichTextEditorSlashMenu": {
+		"props": {
+			"comboboxProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the <code>Combobox</code> component, the opened state is controlled by the menu",
+				"name": "comboboxProps",
+				"required": false,
+				"type": {
+					"name": "Partial<Omit<ComboboxProps, \"children\" | \"onChange\" | \"disabled\" | \"readOnly\" | \"store\" | \"opened\" | \"onClose\" | \"onDismiss\" | \"onOptionSubmit\" | \"resetSelectionOnOptionHover\">>"
+				}
+			},
+			"commands": {
+				"defaultValue": null,
+				"description": "Commands displayed in the menu, <code>DEFAULT_SLASH_COMMANDS</code> by default",
+				"name": "commands",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorSlashCommand[]"
+				}
+			}
+		}
+	},
+	"RichTextEditorToolbar": {
+		"props": {
+			"sticky": {
+				"defaultValue": null,
+				"description": "Determines whether <code>position: sticky</code> styles are added to the toolbar, <code>false</code> by default",
+				"name": "sticky",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"stickyOffset": {
+				"defaultValue": null,
+				"description": "Sets top style to offset elements with fixed position, <code>0</code> by default",
+				"name": "stickyOffset",
+				"required": false,
+				"type": {
+					"name": "Top<string | number>"
+				}
+			}
+		}
+	},
+	"BuiltInControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInSourceCode": {
+				"defaultValue": "false",
+				"description": "",
+				"name": "availableInSourceCode",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"label": {
+				"defaultValue": null,
+				"description": "",
+				"name": "label",
+				"required": true,
+				"type": {
+					"name": "string"
+				}
+			}
+		}
+	},
+	"RichTextEditorColorControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"color": {
+				"defaultValue": null,
+				"description": "Color applied to the selected text, any valid CSS color",
+				"name": "color",
+				"required": true,
+				"type": {
+					"name": "string"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorColorPickerControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"colorPickerProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the <code>ColorPicker</code> component",
+				"name": "colorPickerProps",
+				"required": false,
+				"type": {
+					"name": "Partial<ColorPickerProps>"
+				}
+			},
+			"colors": {
+				"defaultValue": null,
+				"description": "Colors displayed in the palette, any valid CSS color",
+				"name": "colors",
+				"required": true,
+				"type": {
+					"name": "string[]"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"popoverProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the <code>Popover</code> component",
+				"name": "popoverProps",
+				"required": false,
+				"type": {
+					"name": "Partial<PopoverProps>"
+				}
+			}
+		}
+	},
+	"RichTextEditorDetailsControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorImageUploadControl": {
+		"props": {
+			"accept": {
+				"defaultValue": null,
+				"description": "Accepted file types, <code>'image/*'</code> by default",
+				"name": "accept",
+				"required": false,
+				"type": {
+					"name": "string"
+				}
+			},
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorInvisibleCharactersControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorLinkControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"disableTooltips": {
+				"defaultValue": null,
+				"description": "Determines whether tooltips are disabled, <code>false</code> by default",
+				"name": "disableTooltips",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"initialExternal": {
+				"defaultValue": null,
+				"description": "Initial state of the \"open in new tab\" toggle for new links, <code>false</code> by default",
+				"name": "initialExternal",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"popoverProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the <code>Popover</code> component",
+				"name": "popoverProps",
+				"required": false,
+				"type": {
+					"name": "Partial<PopoverProps>"
+				}
+			},
+			"withHotkey": {
+				"defaultValue": null,
+				"description": "Determines whether <code>mod + K</code> opens the link editor, <code>true</code> by default",
+				"name": "withHotkey",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorSourceCodeControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RichTextEditorTableInsertControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"maxColumns": {
+				"defaultValue": null,
+				"description": "Maximum number of columns that can be selected in the grid, <code>10</code> by default",
+				"name": "maxColumns",
+				"required": false,
+				"type": {
+					"name": "number"
+				}
+			},
+			"maxRows": {
+				"defaultValue": null,
+				"description": "Maximum number of rows that can be selected in the grid, <code>10</code> by default",
+				"name": "maxRows",
+				"required": false,
+				"type": {
+					"name": "number"
+				}
+			},
+			"popoverProps": {
+				"defaultValue": null,
+				"description": "Props passed down to the <code>Popover</code> component, <code>opened</code> and <code>onChange</code> are controlled by the control",
+				"name": "popoverProps",
+				"required": false,
+				"type": {
+					"name": "Partial<Omit<PopoverProps, \"onChange\" | \"opened\">>"
+				}
+			},
+			"withHeaderRow": {
+				"defaultValue": null,
+				"description": "Determines whether the inserted table has a header row, <code>true</code> by default",
+				"name": "withHeaderRow",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"BoldControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"ItalicControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"UnderlineControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"StrikeThroughControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"CodeControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"HighlightControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"SubscriptControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"SuperscriptControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"ClearFormattingControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"H1Control": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"H2Control": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"H3Control": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"H4Control": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"H5Control": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"H6Control": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"BlockquoteControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"CodeBlockControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"BulletListControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"OrderedListControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TaskListControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TaskListSinkControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TaskListLiftControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"UnlinkControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"HrControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"AlignLeftControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"AlignCenterControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"AlignRightControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"AlignJustifyControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"UnsetColorControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"UndoControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"RedoControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableDeleteControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableColumnBeforeControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableColumnAfterControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableColumnDeleteControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableRowBeforeControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableRowAfterControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableRowDeleteControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableToggleHeaderRowControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableToggleHeaderColumnControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableMergeCellsControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"TableSplitCellControl": {
+		"props": {
+			"active": {
+				"defaultValue": null,
+				"description": "Determines whether the control has active styles and <code>aria-pressed=\"true\"</code>",
+				"name": "active",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"availableInReadOnly": {
+				"defaultValue": null,
+				"description": "Determines whether the control stays enabled while the editor is read only, <code>false</code> by default",
+				"name": "availableInReadOnly",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"icon": {
+				"defaultValue": null,
+				"description": "Icon component rendered inside the control, replaces the default icon",
+				"name": "icon",
+				"required": false,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"interactive": {
+				"defaultValue": null,
+				"description": "Determines whether the control can be interacted with, set to <code>false</code> to use the control as a label, <code>true</code> by default",
+				"name": "interactive",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			}
+		}
+	},
+	"createControl": {
+		"props": {
+			"icon": {
+				"defaultValue": null,
+				"description": "Default icon of the control",
+				"name": "icon",
+				"required": true,
+				"type": {
+					"name": "RichTextEditorIcon"
+				}
+			},
+			"isActive": {
+				"defaultValue": null,
+				"description": "Returns whether the control is active for the current selection, called in an editor read on every update so it can use <code>$</code> functions",
+				"name": "isActive",
+				"required": false,
+				"type": {
+					"name": "(state: RichTextEditorState, editor: LexicalEditor) => boolean"
+				}
+			},
+			"isDisabled": {
+				"defaultValue": null,
+				"description": "Returns whether the control is disabled, called in an editor read on every update. <code>RichTextEditor.Control</code> is always disabled when the editor is read only",
+				"name": "isDisabled",
+				"required": false,
+				"type": {
+					"name": "(state: RichTextEditorState, editor: LexicalEditor) => boolean"
+				}
+			},
+			"label": {
+				"defaultValue": null,
+				"description": "Key of the <code>labels</code> object or plain text, used for <code>aria-label</code> and <code>title</code>",
+				"name": "label",
+				"required": true,
+				"type": {
+					"name": "RichTextEditorStringLabel | (string & {})"
+				}
+			},
+			"operation": {
+				"defaultValue": null,
+				"description": "Called when the control is clicked",
+				"name": "operation",
+				"required": true,
+				"type": {
+					"name": "(editor: LexicalEditor, state: RichTextEditorState) => void"
+				}
+			}
+		}
+	},
+	"TextIcon": {
+		"description": "",
+		"props": {}
+	},
+	"BoldIcon": {
+		"description": "",
+		"props": {}
+	},
+	"ItalicIcon": {
+		"description": "",
+		"props": {}
+	},
+	"UnderlineIcon": {
+		"description": "",
+		"props": {}
+	},
+	"StrikethroughIcon": {
+		"description": "",
+		"props": {}
+	},
+	"ClearFormattingIcon": {
+		"description": "",
+		"props": {}
+	},
+	"LinkIcon": {
+		"description": "",
+		"props": {}
+	},
+	"UnlinkIcon": {
+		"description": "",
+		"props": {}
+	},
+	"BulletListIcon": {
+		"description": "",
+		"props": {}
+	},
+	"OrderedListIcon": {
+		"description": "",
+		"props": {}
+	},
+	"TaskListIcon": {
+		"description": "",
+		"props": {}
+	},
+	"IndentIncreaseIcon": {
+		"description": "",
+		"props": {}
+	},
+	"IndentDecreaseIcon": {
+		"description": "",
+		"props": {}
+	},
+	"H1Icon": {
+		"description": "",
+		"props": {}
+	},
+	"H2Icon": {
+		"description": "",
+		"props": {}
+	},
+	"H3Icon": {
+		"description": "",
+		"props": {}
+	},
+	"H4Icon": {
+		"description": "",
+		"props": {}
+	},
+	"H5Icon": {
+		"description": "",
+		"props": {}
+	},
+	"H6Icon": {
+		"description": "",
+		"props": {}
+	},
+	"BlockquoteIcon": {
+		"description": "",
+		"props": {}
+	},
+	"AlignLeftIcon": {
+		"description": "",
+		"props": {}
+	},
+	"AlignCenterIcon": {
+		"description": "",
+		"props": {}
+	},
+	"AlignRightIcon": {
+		"description": "",
+		"props": {}
+	},
+	"AlignJustifyIcon": {
+		"description": "",
+		"props": {}
+	},
+	"CodeIcon": {
+		"description": "",
+		"props": {}
+	},
+	"CodeBlockIcon": {
+		"description": "",
+		"props": {}
+	},
+	"SubscriptIcon": {
+		"description": "",
+		"props": {}
+	},
+	"SuperscriptIcon": {
+		"description": "",
+		"props": {}
+	},
+	"HighlightIcon": {
+		"description": "",
+		"props": {}
+	},
+	"HrIcon": {
+		"description": "",
+		"props": {}
+	},
+	"UndoIcon": {
+		"description": "",
+		"props": {}
+	},
+	"RedoIcon": {
+		"description": "",
+		"props": {}
+	},
+	"CircleOffIcon": {
+		"description": "",
+		"props": {}
+	},
+	"ExternalLinkIcon": {
+		"description": "",
+		"props": {}
+	},
+	"PaletteIcon": {
+		"description": "",
+		"props": {}
+	},
+	"ColorPickerIcon": {
+		"description": "",
+		"props": {}
+	},
+	"CheckIcon": {
+		"description": "",
+		"props": {}
+	},
+	"XIcon": {
+		"description": "",
+		"props": {}
+	},
+	"PilcrowIcon": {
+		"description": "",
+		"props": {}
+	},
+	"BracesIcon": {
+		"description": "",
+		"props": {}
+	},
+	"TablePlusIcon": {
+		"description": "",
+		"props": {}
+	},
+	"TableOffIcon": {
+		"description": "",
+		"props": {}
+	},
+	"ColumnInsertLeftIcon": {
+		"description": "",
+		"props": {}
+	},
+	"ColumnInsertRightIcon": {
+		"description": "",
+		"props": {}
+	},
+	"ColumnRemoveIcon": {
+		"description": "",
+		"props": {}
+	},
+	"RowInsertTopIcon": {
+		"description": "",
+		"props": {}
+	},
+	"RowInsertBottomIcon": {
+		"description": "",
+		"props": {}
+	},
+	"RowRemoveIcon": {
+		"description": "",
+		"props": {}
+	},
+	"TableHeaderRowIcon": {
+		"description": "",
+		"props": {}
+	},
+	"TableHeaderColumnIcon": {
+		"description": "",
+		"props": {}
+	},
+	"TableMergeCellsIcon": {
+		"description": "",
+		"props": {}
+	},
+	"TableSplitCellIcon": {
+		"description": "",
+		"props": {}
+	},
+	"DetailsIcon": {
+		"description": "",
+		"props": {}
+	},
+	"PhotoIcon": {
+		"description": "",
+		"props": {}
+	},
 	"Lightbox": {
 		"props": {
 			"closeOnClickOutside": {
 				"defaultValue": null,
 				"description": "Whether to close when clicking outside the content, <code>true</code> by default",
 				"name": "closeOnClickOutside",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"closeOnSwipe": {
+				"defaultValue": null,
+				"description": "Whether to close when the active slide is swiped across the slide direction (up or down when horizontal, left or right when vertical), <code>false</code> by default",
+				"name": "closeOnSwipe",
 				"required": false,
 				"type": {
 					"name": "boolean"
@@ -297,6 +2878,15 @@
 				"defaultValue": null,
 				"description": "Whether to close when clicking outside the content, <code>true</code> by default",
 				"name": "closeOnClickOutside",
+				"required": false,
+				"type": {
+					"name": "boolean"
+				}
+			},
+			"closeOnSwipe": {
+				"defaultValue": null,
+				"description": "Whether to close when the active slide is swiped across the slide direction (up or down when horizontal, left or right when vertical), <code>false</code> by default",
+				"name": "closeOnSwipe",
 				"required": false,
 				"type": {
 					"name": "boolean"

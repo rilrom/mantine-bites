@@ -62,10 +62,10 @@ function packageJson(slug: string, description: string): string {
 			},
 			files: ["dist"],
 			peerDependencies: {
-				"@mantine/core": ">=8.0.0",
-				"@mantine/hooks": ">=8.0.0",
-				react: "^18.x || ^19.x",
-				"react-dom": "^18.x || ^19.x",
+				"@mantine/core": ">=9.0.0",
+				"@mantine/hooks": ">=9.0.0",
+				react: "^19.2.x",
+				"react-dom": "^19.2.x",
 			},
 			devDependencies: {
 				"@mantine-bites/rollup-config": "workspace:*",
@@ -85,8 +85,8 @@ function packageJson(slug: string, description: string): string {
 				jest: "^29.7.0",
 				"jest-axe": "^10.0.0",
 				"jest-environment-jsdom": "^29.7.0",
-				react: "^19.2.4",
-				"react-dom": "^19.2.4",
+				react: "^19.2.5",
+				"react-dom": "^19.2.5",
 				rollup: "^4.59.1",
 			},
 			scripts: {
@@ -133,7 +133,7 @@ module.exports = {
 \tsetupFilesAfterEnv: [path.join(__dirname, "jsdom.mocks.cjs")],
 \tmoduleNameMapper: {
 \t\t"\\\\.(css)$": require.resolve("identity-obj-proxy"),
-\t\t"^(\\\\.\\\\.\\\\.?/.*)\\\\.js$": "$1",
+\t\t"^(\\\\.\\\\.?/.*)\\\\.js$": "$1",
 \t},
 };
 `;

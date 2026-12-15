@@ -1,0 +1,376 @@
+import { InstallScript } from '../components/InstallScript/InstallScript';
+import * as demos from '../demos/lexical';
+
+> [Lexical](https://lexical.dev/) is still in beta and is subject to breaking changes.
+
+## Compatibility
+
+| `@mantine-bites/lexical` | Mantine | Lexical |
+| ------------------------ | ------- | ------- |
+| 1.x                      | v9      | 0.54.x  |
+
+## Installation
+
+<InstallScript packages="lexical@^0.54.0 @lexical/react@^0.54.0 @lexical/rich-text@^0.54.0 @lexical/list@^0.54.0 @lexical/link@^0.54.0 @lexical/code@^0.54.0 @lexical/html@^0.54.0 @lexical/selection@^0.54.0 @lexical/utils@^0.54.0 @lexical/table@^0.54.0 @lexical/extension@^0.54.0 @lexical/history@^0.54.0 @mantine-bites/lexical" />
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@mantine/core/styles.css';
+// ‼️ import lexical styles after core package styles
+import '@mantine-bites/lexical/styles.css';
+```
+
+## Usage
+
+`@mantine-bites/lexical` is built on top of [Lexical](https://lexical.dev/). See the [migration guide](#migrating-from-mantinetiptap) if you are switching from [`@mantine/tiptap`](https://mantine.dev/x/tiptap/).
+
+Create the editor with `useRichTextEditor` and pass it to `RichTextEditor`.
+
+<Demo data={demos.usage} />
+
+## Editor options
+
+`useRichTextEditor` reads its options once on mount and disposes the editor on unmount.
+
+| Option                | Description                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `extensions`          | [Lexical extensions](https://lexical.dev/docs/extensions/intro) that provide the features, required |
+| `$initialEditorState` | Initial content, a serialized state or a function that creates nodes                     |
+| `editable`            | Set to `false` to start in read only mode                                                |
+| `nodes`               | Custom nodes, added to the nodes of the extensions                                       |
+| `theme`               | Lexical theme classes, merged over the default theme                                     |
+| `html`                | Overrides for HTML import and export                                                     |
+| `namespace`           | Defaults to `'RichTextEditor'`                                                           |
+| `onError`             | Rethrows the error by default                                                            |
+
+Use `createRichTextEditor` to create an editor outside of React, and call `editor.dispose()` when it is no longer needed.
+
+An editor can only be rendered by one `RichTextEditor` at a time. Editors created with `createEditor` or `LexicalComposer` are not supported.
+
+## Extensions
+
+`starterKit()` adds everything the built-in controls need. Set an option to `false` to leave a feature out, or to an object to configure it.
+
+```tsx
+import { RichTextEditor, starterKit, useRichTextEditor } from '@mantine-bites/lexical';
+
+const editor = useRichTextEditor({
+  extensions: [
+    starterKit({
+      table: false,
+      link: { validateUrl: (url) => url.startsWith('https://') },
+    }),
+  ],
+});
+```
+
+| Option           | Extension                 | Package                  | Configurable |
+| ---------------- | ------------------------- | ------------------------ | ------------ |
+| `code`           | `CodeExtension`           | `@lexical/code`          | No           |
+| `details`        | `DetailsExtension`        | `@mantine-bites/lexical` | No           |
+| `history`        | `HistoryExtension`        | `@lexical/history`       | Yes          |
+| `horizontalRule` | `HorizontalRuleExtension` | `@lexical/extension`     | No           |
+| `image`          | `ImageExtension`          | `@mantine-bites/lexical` | Yes          |
+| `link`           | `LinkExtension`           | `@lexical/link`          | Yes          |
+| `list`           | `ListExtension`           | `@lexical/list`          | Yes          |
+| `table`          | `TableExtension`          | `@lexical/table`         | Yes          |
+| `taskList`       | `CheckListExtension`      | `@lexical/list`          | Yes          |
+
+Controls are disabled when the extension they need is missing. Set `history: false` when using the collaboration plugin, which manages its own history.
+
+To choose every extension yourself, replace `starterKit()` with your own list, including `RichTextExtension` from `@lexical/rich-text`.
+
+### Custom extensions
+
+Use Lexical's `defineExtension` to add your own nodes, commands and listeners.
+
+```tsx
+import { defineExtension } from 'lexical';
+import { MentionNode, registerMentions } from './mentions';
+
+const MentionExtension = defineExtension({
+  name: 'my-app/mention',
+  nodes: [MentionNode],
+  register: (editor) => registerMentions(editor),
+});
+
+const editor = useRichTextEditor({
+  extensions: [starterKit(), MentionExtension],
+});
+```
+
+## Reading content
+
+Use Lexical's `OnChangePlugin` to read the content as it changes. To save it, store `JSON.stringify(editorState)` and pass the string back as `$initialEditorState`.
+
+<Demo data={demos.onChange} />
+
+## HTML content
+
+Use [`@lexical/html`](https://lexical.dev/docs/packages/lexical-html) to load content from HTML with `$generateNodesFromDOM` and export it with `$generateHtmlFromNodes`.
+
+Load HTML in an effect rather than in `$initialEditorState`, because `DOMParser` is not available during server rendering.
+
+<Demo data={demos.html} />
+
+## Plugins
+
+Any child of `RichTextEditor` can be a [Lexical React plugin](https://lexical.dev/docs/react/plugins), such as `OnChangePlugin`.
+
+Do not render the plugin of a feature that is already added by an extension. For example, `TablePlugin` and `RichTextPlugin` throw when they are used with `starterKit()`.
+
+## Editor context
+
+Use `useRichTextEditorContext` in any child of `RichTextEditor` to access the `editor` and the `state` of the current selection.
+
+<Demo data={demos.editorContext} />
+
+## Read only
+
+Set `editable` to `false` to start in read only mode, and call `editor.setEditable` to change it later. All controls are disabled while the editor is read only, except `RichTextEditor.SourceCode` when the source is open, so it can be closed.
+
+<Demo data={demos.readOnly} />
+
+## Subtle variant
+
+Set `variant="subtle"` to remove the borders and reduce the spacing between controls.
+
+<Demo data={demos.subtle} />
+
+## Placeholder
+
+Set `placeholder` on `RichTextEditor.Content` to show text while the editor is empty.
+
+<Demo data={demos.placeholder} />
+
+## Sticky toolbar
+
+Set `sticky` on `RichTextEditor.Toolbar` to keep it in view while the content scrolls. Use `stickyOffset` to account for a fixed header, as in the [usage](#usage) demo.
+
+## Links
+
+`RichTextEditor.Link` opens the link editor, as does `mod + K`. Set `initialExternal` to open new links in a new tab by default, as does `target: '_blank'` in the link `attributes` of `starterKit`, or `withHotkey={false}` to disable the shortcut.
+
+<Demo data={demos.link} />
+
+## Text color
+
+Use `RichTextEditor.ColorPicker` to pick from a list of `colors` or a custom color, `RichTextEditor.Color` to apply a single color and `RichTextEditor.UnsetColor` to remove it.
+
+<Demo data={demos.colorsDemo} />
+
+## Tables
+
+`RichTextEditor.TableInsert` opens a grid to pick the size of a new table. Configure it with `maxColumns` and `maxRows`, which default to `10`, and `withHeaderRow`, which defaults to `true`.
+
+The other table controls are enabled when the selection is inside a table. Drag across cells to select and merge them.
+
+<Demo data={demos.tables} />
+
+## Details
+
+`RichTextEditor.Details` wraps the selected blocks in a collapsible section. Click it again to unwrap them.
+
+<Demo data={demos.details} />
+
+## Image upload
+
+Set `onImageUpload` in the `image` option of `starterKit` to upload images that are picked, pasted or dropped. It receives the `File` and returns a promise with the image URL. Use `onImageUploadError` to handle failed uploads.
+
+Both functions are read once on mount, so they cannot rely on props or state that change later.
+
+<Demo data={demos.imageUpload} />
+
+### Insert an image by URL
+
+Dispatch `INSERT_IMAGE_COMMAND` to insert an image that is already hosted.
+
+```tsx
+import { INSERT_IMAGE_COMMAND } from '@mantine-bites/lexical';
+
+editor.dispatchCommand(INSERT_IMAGE_COMMAND, { src: '/photo.png', alt: 'Photo' });
+```
+
+## Slash menu
+
+Add `RichTextEditor.SlashMenu` to open a menu of commands when `/` is typed at the start of a line or after a space. Commands that need a missing extension are left out.
+
+Use `commands` to change the list. Filter or extend `DEFAULT_SLASH_COMMANDS` to keep the built-in commands.
+
+<Demo data={demos.slashMenu} />
+
+## Source code
+
+`RichTextEditor.SourceCode` switches between the content and its HTML source. If the source was edited, formatting that Lexical cannot import is dropped when switching back. The control is disabled while an image is uploading. Use `onSourceCodeTextSwitch` to react to the change.
+
+<Demo data={demos.sourceCode} />
+
+## Invisible characters
+
+`RichTextEditor.InvisibleCharacters` marks paragraph ends, line breaks and spaces. The markers are drawn with CSS, so they are never saved, exported or copied.
+
+Spaces are marked with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API). Change their color with `::highlight(mantine-bites-rte-space)`.
+
+<Demo data={demos.invisibleCharacters} />
+
+## Code highlighting
+
+Code blocks are not highlighted by default. Install `@lexical/code-prism` and add `CodePrismExtension` to highlight them.
+
+Tokens are styled with Mantine colors. Set `withCodeHighlightStyles={false}` to use your own styles.
+
+<Demo data={demos.codeHighlight} />
+
+## Custom controls
+
+Use `createControl` to build a control with its own icon and label. `operation` receives the Lexical editor and the current selection state.
+
+Add `isActive` and `isDisabled` to set the control's status. They run inside an editor read after every update, so they can check for your own nodes.
+
+```tsx
+const MentionControl = createControl({
+  label: 'Mention',
+  icon: IconAt,
+  isActive: () => {
+    const selection = $getSelection();
+    return $isRangeSelection(selection) && $isMentionNode(selection.anchor.getNode());
+  },
+  isDisabled: (state, editor) => !editor.hasNodes([MentionNode]),
+  operation: (editor) => editor.dispatchCommand(INSERT_MENTION_COMMAND, undefined),
+});
+```
+
+For full control over the button, render `RichTextEditor.Control` with your own `onClick`.
+
+<Demo data={demos.customControl} />
+
+## Labels
+
+Use `labels` to localize the controls. Labels you leave out fall back to `DEFAULT_LABELS`.
+
+<Demo data={demos.labels} />
+
+## Migrating from @mantine/tiptap
+
+Toolbar and content JSX moves over unchanged in most projects. Static components, their props, labels, data attributes and theme component names match `@mantine/tiptap`, apart from the differences listed below. The editor setup and any code that calls the Tiptap editor need to change.
+
+### Editor setup
+
+Remove the `@mantine/tiptap` and `@tiptap/*` packages, then follow the [installation](#installation) steps. Replace `useEditor` with `useRichTextEditor`, and `StarterKit` with `starterKit()`.
+
+```tsx
+// Before
+const editor = useEditor({ extensions: [StarterKit, Link], content });
+
+// After
+const editor = useRichTextEditor({ extensions: [starterKit()], $initialEditorState });
+
+<RichTextEditor editor={editor}>{/* ... */}</RichTextEditor>
+```
+
+### Extensions
+
+`starterKit()` covers the extensions behind the built-in controls, including links, tables, task lists, details and images. These ones have a different replacement.
+
+| Tiptap extension                   | Replacement                                                        |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `StarterKit.configure()`           | Options of [`starterKit()`](#extensions)                           |
+| `Link.configure()`                 | `starterKit({ link: { validateUrl, attributes } })`                |
+| `Placeholder`                      | `placeholder` on `RichTextEditor.Content`                          |
+| `getUploadImageExtension`          | `starterKit({ image: { onImageUpload, onImageUploadError } })`, also for the `RichTextEditor` props of the same name |
+| `CodeBlockLowlight`                | `CodePrismExtension`, see [code highlighting](#code-highlighting)  |
+| `@tiptap/suggestion` slash menu    | `RichTextEditor.SlashMenu`, see [slash menu](#slash-menu)          |
+| `BubbleMenu`, `FloatingMenu`       | No counterpart, build one with a [plugin](#plugins)                |
+| Custom extensions                  | A [custom extension](#custom-extensions) or a [plugin](#plugins)   |
+
+### Editor options
+
+| `useEditor` option  | Replacement                                                                       |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `content` (HTML)    | See [HTML content](#html-content)                                                 |
+| `content` (JSON)    | Not compatible. Export it to HTML with Tiptap, then load the HTML. See HTML import under [behaviour differences](#behaviour-differences) |
+| `editable`          | `editable`, or `editor.setEditable()` at runtime                                  |
+| `onUpdate`          | `OnChangePlugin` from `@lexical/react`                                            |
+| `onFocus`, `onBlur` | `editor.registerCommand()` with `FOCUS_COMMAND` and `BLUR_COMMAND`                |
+| `autofocus`         | `AutoFocusPlugin` from `@lexical/react`                                           |
+| `immediatelyRender` | Not needed                                                                        |
+
+### Editor methods
+
+`editor` is returned by `useRichTextEditor`. `state` comes from `useRichTextEditorContext`.
+
+| Tiptap                                      | Lexical                                                |
+| ------------------------------------------- | ------------------------------------------------------ |
+| `editor.getHTML()`                          | `editor.read(() => $generateHtmlFromNodes(editor))`    |
+| `editor.getJSON()`                          | `editor.getEditorState().toJSON()`                     |
+| `editor.getText()`                          | `editor.read(() => $getRoot().getTextContent())`       |
+| `editor.commands.setContent(html)`          | See [HTML content](#html-content)                      |
+| `editor.chain().focus().toggleBold().run()` | `editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold')`  |
+| `editor.isActive('bold')`                   | `state.formats.bold`                                   |
+| `editor.can().undo()`                       | `state.canUndo`                                        |
+| `editor.isEditable`                         | `state.isEditable`                                     |
+
+### Custom controls
+
+`createControl` takes functions instead of Tiptap command names, and `label` accepts plain text.
+
+```tsx
+// Before
+createControl({
+  label: 'boldControlLabel',
+  icon: IconBold,
+  operation: { name: 'toggleBold' },
+  isActive: { name: 'bold' },
+});
+
+// After
+createControl({
+  label: 'boldControlLabel',
+  icon: IconBold,
+  operation: (editor) => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold'),
+  isActive: (state) => state.formats.bold,
+});
+```
+
+### Styles
+
+Rename the `Typography` Styles API selector to `typography`. The static class changes from `.mantine-RichTextEditor-Typography` to `.mantine-RichTextEditor-typography`.
+
+CSS that targets `.ProseMirror` or `.mantine-RichTextEditor-taskList` no longer applies. Set `editableProps.className` on `RichTextEditor.Content` to style the editable element. `className` and `style` on `RichTextEditor.Content` apply to the `content` element instead of the typography wrapper.
+
+Details blocks are styled with the `details`, `detailsSummary`, `detailsToggle` and `detailsContent` keys of `theme`.
+
+### Behaviour differences
+
+| Feature              | Difference                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| HTML import          | Code block languages are dropped, multi-line code blocks are nested in a second code block, and Tiptap task lists become bullet lists |
+| HTML export          | Text is wrapped in elements with inline styles, and some elements have theme class names                     |
+| Keyboard shortcuts   | Only bold, italic, underline, undo, redo and link have one. Add `MarkdownShortcutPlugin` from `@lexical/react` for markdown shortcuts such as `# ` |
+| List indentation     | `Tab`, `mod + [` and `mod + ]` do nothing. Add `TabIndentationExtension` from `@lexical/extension` to indent with `Tab` |
+| Read only            | All controls are disabled, except `SourceCode` while the source is open                                      |
+| Control `onClick`    | Runs after the built-in action, where most Tiptap controls ignore it. `preventDefault()` only cancels `TableInsert` and `ImageUpload`, not `Details` or `InvisibleCharacters` |
+| Clear formatting     | Also resets the alignment and turns headings, lists and other blocks into paragraphs                         |
+| Alignment            | The control of the current alignment is active                                                               |
+| Color picker         | A custom color is applied on save, not while picking                                                         |
+| Links                | With nothing selected, the URL is inserted as the link text. `Unlink` is disabled outside of a link          |
+| Link `rel`           | Uses `rel` from the link `attributes` when it is set. Otherwise `noopener noreferrer` for links that open in a new tab, and empty for other links |
+| Link detection       | Typed URLs are not linked, add `AutoLinkExtension` from `@lexical/link`. A URL pasted over selected text is linked only when `validateUrl` is set |
+| Task lists           | `TaskListSink` and `TaskListLift` are labelled "Indent task" and "Outdent task", and are enabled anywhere in a task list. `TaskListLift` does not move top level items out of the list |
+| Source code          | Shown in a separate textarea, styled with the `sourceCode` selector. Other built-in controls are disabled    |
+| Invisible characters | Hidden on mount. Spaces are tinted instead of marked with `·`, in browsers that support CSS custom highlights |
+| Invisible characters | Headings and code blocks also end with `¶`. Consecutive line breaks, line breaks that start a block and empty task list items have no marker |
+| Table insert         | Disabled inside a table, as nested tables are not supported. The grid supports arrow keys and its label reads "Insert 3 × 2 table" |
+| Table columns        | Cannot be resized by dragging                                                                                |
+| Table delete         | Deleting every row or column removes the table                                                               |
+| Table HTML           | Cells are exported with inline styles                                                                        |
+| Details              | Created open, and the open state is always saved. Unwrapping drops an empty summary                          |
+| Details keyboard     | Enter in the summary moves into the content. Backspace at the start of the content moves to the summary, and Delete at the end of the summary does nothing. The arrow cannot be focused |
+| Details summary      | List and `Hr` controls are disabled while the selection covers a summary                                     |
+| Image upload control | Disabled until `onImageUpload` is set                                                                        |
+| Image HTML           | Images are inline and exported inside a paragraph. Block images from Tiptap are still imported               |
+| Image paste          | Only image files are uploaded, not `data:` URLs in pasted HTML. `shouldUploadPastedImage` has no counterpart. Plain text pasted with an image file is kept. When the clipboard has HTML with text or several images, the HTML is pasted and the image file is ignored |
+| Image placeholder    | Saved with an empty `src` and removed on load                                                                |
+| Subtle variant       | Also removes the outer border and the toolbar border. Controls are 26px instead of 32px                      |
+| Accessibility        | `Toolbar` has `role="toolbar"` and `ControlsGroup` has `role="group"`. Inactive toggle controls have `aria-pressed="false"` |
