@@ -1,6 +1,6 @@
 {
 	"extends": "@mantine-bites/typescript-config/react-library.json",
-	"include": [".storybook"],
+	"include": [".storybook/**/*"],
 	"compilerOptions": {
 		"noEmit": true
 	}
