@@ -179,7 +179,13 @@ const defaultProps = {
 interface RichTextEditorRootProps
 	extends Omit<
 		RichTextEditorProps,
-		"className" | "style" | "classNames" | "styles" | "vars" | "labels"
+		| "className"
+		| "style"
+		| "classNames"
+		| "styles"
+		| "vars"
+		| "attributes"
+		| "labels"
 	> {
 	getStyles: GetStylesApi<RichTextEditorFactory>;
 	labels: RichTextEditorLabels;
@@ -233,6 +239,7 @@ export const RichTextEditor = factory<RichTextEditorFactory>((_props) => {
 		styles,
 		unstyled,
 		vars,
+		attributes,
 		editor,
 		labels,
 		...others
@@ -248,6 +255,7 @@ export const RichTextEditor = factory<RichTextEditorFactory>((_props) => {
 		styles,
 		unstyled,
 		vars,
+		attributes,
 	});
 
 	return (

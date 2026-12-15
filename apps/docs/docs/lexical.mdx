@@ -247,7 +247,7 @@ To render saved details blocks or images in a Lexical editor without `RichTextEd
 
 ## Migrating from @mantine/tiptap
 
-Toolbar and content JSX moves over unchanged in most projects. Static components, their props, labels, data attributes and theme component names match `@mantine/tiptap`. The editor setup and any code that calls the Tiptap editor need to change.
+Toolbar and content JSX moves over unchanged in most projects. Static components, their props, labels, data attributes and theme component names match `@mantine/tiptap`, apart from the differences listed below. The editor setup and any code that calls the Tiptap editor need to change.
 
 ### Editor setup
 
@@ -272,8 +272,9 @@ const editor = useRichTextEditor({ extensions: [starterKit()], $initialEditorSta
 | `StarterKit.configure()`           | Options of [`starterKit()`](#extensions)                           |
 | `Link.configure()`                 | `starterKit({ link: { validateUrl, attributes } })`                |
 | `Placeholder`                      | `placeholder` on `RichTextEditor.Content`                          |
-| `getUploadImageExtension`          | `starterKit({ image: { onImageUpload, onImageUploadError } })`     |
+| `getUploadImageExtension`          | `starterKit({ image: { onImageUpload, onImageUploadError } })`, also for the `RichTextEditor` props of the same name |
 | `CodeBlockLowlight`                | `CodePrismExtension`, see [code highlighting](#code-highlighting)  |
+| `BubbleMenu`, `FloatingMenu`       | No counterpart, build one with a [plugin](#plugins)                |
 | Custom extensions                  | A [custom extension](#custom-extensions) or a [plugin](#plugins)   |
 
 ### Editor options
@@ -281,7 +282,7 @@ const editor = useRichTextEditor({ extensions: [starterKit()], $initialEditorSta
 | `useEditor` option  | Replacement                                                                       |
 | ------------------- | --------------------------------------------------------------------------------- |
 | `content` (HTML)    | See [HTML content](#html-content)                                                 |
-| `content` (JSON)    | Not compatible. Export it to HTML with Tiptap, then load the HTML                 |
+| `content` (JSON)    | Not compatible. Export it to HTML with Tiptap, then load the HTML. See HTML import under [behaviour differences](#behaviour-differences) |
 | `editable`          | `editable`, or `editor.setEditable()` at runtime                                  |
 | `onUpdate`          | `OnChangePlugin` from `@lexical/react`                                            |
 | `onFocus`, `onBlur` | `editor.registerCommand()` with `FOCUS_COMMAND` and `BLUR_COMMAND`                |
@@ -329,18 +330,32 @@ createControl({
 
 Rename the `Typography` Styles API selector to `typography`. The static class changes from `.mantine-RichTextEditor-Typography` to `.mantine-RichTextEditor-typography`.
 
+CSS that targets `.ProseMirror` or `.mantine-RichTextEditor-taskList` no longer applies. Set `editableProps.className` on `RichTextEditor.Content` to style the editable element. `className` and `style` on `RichTextEditor.Content` apply to the `content` element instead of the typography wrapper.
+
 Details blocks are styled with the `details`, `detailsSummary`, `detailsToggle` and `detailsContent` keys of `theme`.
 
 ### Behaviour differences
 
 | Feature              | Difference                                                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| HTML import          | Code block languages are dropped, multi-line code blocks are nested in a second code block, and Tiptap task lists become bullet lists |
+| HTML export          | Text is wrapped in elements with inline styles, and some elements have theme class names                     |
+| Keyboard shortcuts   | Only bold, italic, underline, undo, redo and link have one. Add `MarkdownShortcutPlugin` from `@lexical/react` for markdown shortcuts such as `# ` |
+| List indentation     | `Tab`, `mod + [` and `mod + ]` do nothing. Add `TabIndentationExtension` from `@lexical/extension` to indent with `Tab` |
+| Read only            | All controls are disabled                                                                                    |
+| Control `onClick`    | Runs after the built-in action, where most Tiptap controls ignore it. `preventDefault()` only cancels `TableInsert` and `ImageUpload`, not `Details` or `InvisibleCharacters` |
+| Clear formatting     | Also resets the alignment and turns headings, lists and other blocks into paragraphs                         |
+| Alignment            | The control of the current alignment is active                                                               |
+| Color picker         | A custom color is applied on save, not while picking                                                         |
 | Links                | With nothing selected, the URL is inserted as the link text. `Unlink` is disabled outside of a link          |
-| Task lists           | `TaskListSink` and `TaskListLift` are labelled "Indent task" and "Outdent task"                              |
+| Link `rel`           | Set to `noopener noreferrer` for links that open in a new tab, otherwise empty. `nofollow` is not added      |
+| Link detection       | Typed URLs are not linked, add `AutoLinkExtension` from `@lexical/link`. A URL pasted over selected text is linked only when `validateUrl` is set |
+| Task lists           | `TaskListSink` and `TaskListLift` are labelled "Indent task" and "Outdent task", and are enabled anywhere in a task list. `TaskListLift` does not move top level items out of the list |
 | Source code          | Shown in a separate textarea, styled with the `sourceCode` selector. Other built-in controls are disabled    |
 | Invisible characters | Hidden on mount. Spaces are tinted instead of marked with `·`, in browsers that support CSS custom highlights |
 | Invisible characters | Headings and code blocks also end with `¶`. Consecutive line breaks, line breaks that start a block and empty task list items have no marker |
 | Table insert         | Disabled inside a table, as nested tables are not supported. The grid supports arrow keys and its label reads "Insert 3 × 2 table" |
+| Table columns        | Cannot be resized by dragging                                                                                |
 | Table delete         | Deleting every row or column removes the table                                                               |
 | Table HTML           | Cells are exported with inline styles                                                                        |
 | Details              | Created open, and the open state is always saved. Unwrapping drops an empty summary                          |
@@ -349,4 +364,5 @@ Details blocks are styled with the `details`, `detailsSummary`, `detailsToggle` 
 | Image HTML           | Images are inline and exported inside a paragraph. Block images from Tiptap are still imported               |
 | Image paste          | Only image files are uploaded, not `data:` URLs in pasted HTML. `shouldUploadPastedImage` has no counterpart. Text pasted with an image file becomes plain text |
 | Image placeholder    | Saved with an empty `src` and removed on load                                                                |
-| Accessibility        | `Toolbar` has `role="toolbar"` and `ControlsGroup` has `role="group"`                                        |
+| Subtle variant       | Also removes the outer border and the toolbar border. Controls are 26px instead of 32px                      |
+| Accessibility        | `Toolbar` has `role="toolbar"` and `ControlsGroup` has `role="group"`. Inactive toggle controls have `aria-pressed="false"` |

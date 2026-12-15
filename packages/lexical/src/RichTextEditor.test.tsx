@@ -687,6 +687,97 @@ describe("@mantine-bites/lexical/RichTextEditor", () => {
 		});
 	});
 
+	it("keeps text color when switching to the source code and back", async () => {
+		const { editor } = renderEditor(<RichTextEditor.SourceCode />);
+		await updateEditor(editor, () => {
+			const text = $createTextNode("Red")
+				.setStyle("color: red;")
+				.toggleFormat("bold")
+				.toggleFormat("underline");
+			$getRoot()
+				.clear()
+				.append($createParagraphNode().append($createTextNode("Plain "), text));
+		});
+		const readText = () =>
+			editor.getEditorState().read(() =>
+				$getRoot()
+					.getAllTextNodes()
+					.map((node) => node.exportJSON()),
+			);
+		const before = readText();
+
+		const toggle = screen.getByRole("button", {
+			name: "Switch between text/source code",
+		});
+		await userEvent.click(toggle);
+		// Focus keeps Lexical from measuring the caret, which jsdom does not support.
+		await userEvent.click(
+			screen.getByRole("textbox", { name: "HTML source code" }),
+		);
+		await userEvent.click(toggle);
+
+		expect(before).toHaveLength(2);
+		expect(readText()).toEqual(before);
+	});
+
+	it("imports only inline text colors from HTML", () => {
+		const { editor } = renderEditor(null);
+
+		importHtml(
+			editor,
+			'<p style="color: blue">a<span style="color: red">b<strong>c</strong></span></p><pre><span style="color: red">d</span></pre>',
+		);
+
+		expect(
+			editor.getEditorState().read(() =>
+				$getRoot()
+					.getAllTextNodes()
+					.map((node) => [node.getTextContent(), node.getStyle()]),
+			),
+		).toEqual([
+			["a", ""],
+			["b", "color: red;"],
+			["c", "color: red;"],
+			["d", ""],
+		]);
+	});
+
+	it("lets a custom HTML import override the text color import", () => {
+		const { editor } = renderEditor(null, {
+			options: {
+				html: {
+					import: {
+						"#text": () => ({
+							conversion: () => ({ node: $createTextNode("custom") }),
+							priority: 1,
+						}),
+					},
+				},
+			},
+		});
+
+		importHtml(editor, '<p><span style="color: red">b</span></p>');
+
+		expect(readShape(editor)).toEqual([["paragraph", ["custom"]]]);
+	});
+
+	it("applies attributes to the Styles API selectors", () => {
+		const { container } = renderEditor(<RichTextEditor.Bold />, {
+			attributes: {
+				root: { "data-root": "yes" },
+				control: { "data-control": "yes" },
+			},
+		});
+
+		const root = container.querySelector(".mantine-RichTextEditor-root");
+		expect(root).toHaveAttribute("data-root", "yes");
+		expect(root).not.toHaveAttribute("attributes");
+		expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute(
+			"data-control",
+			"yes",
+		);
+	});
+
 	it("disables controls when the editor is not editable", () => {
 		renderEditor(<RichTextEditor.Bold />, {
 			options: { editable: false },

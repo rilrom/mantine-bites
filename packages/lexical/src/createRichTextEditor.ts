@@ -9,6 +9,7 @@ import {
 	type LexicalEditorWithDispose,
 } from "lexical";
 import { createRichTextEditorTheme } from "./theme.js";
+import { TEXT_COLOR_IMPORT } from "./utils/textColor.js";
 
 export interface RichTextEditorOptions
 	extends Pick<
@@ -39,6 +40,10 @@ export function createRichTextEditor({
 				defineExtension({
 					name: "@mantine-bites/lexical/Theme",
 					theme: createRichTextEditorTheme(),
+				}),
+				defineExtension({
+					name: "@mantine-bites/lexical/TextColor",
+					html: { import: TEXT_COLOR_IMPORT },
 				}),
 				...extensions,
 			],

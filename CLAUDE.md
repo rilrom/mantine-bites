@@ -210,7 +210,7 @@ label?: React.ReactNode;
 
 `@mantine-bites/lexical` mirrors the `@mantine/tiptap` API: `RichTextEditor` with `Toolbar`, `ControlsGroup`, `Content`, and one static component per control. The consumer owns the editor. They create it with `useRichTextEditor` (or `createRichTextEditor` outside React) and pass it as `<RichTextEditor editor={editor}>`, which renders it through `LexicalExtensionEditorComposer`.
 
-Features are Lexical extensions, not React plugins. `starterKit()` in `src/extensions/starterKit.ts` is a function because Lexical cannot remove a dependency from an extension, so `{ table: false }` has to leave it out at construction. `RICH_TEXT_EDITOR_NODES` in `src/theme.ts` must list the same nodes for editors that are not built from extensions. `createRichTextEditor` always adds the theme, and gives each editor its own copy from `createRichTextEditorTheme` because Lexical merges nested theme objects in place.
+Features are Lexical extensions, not React plugins. `starterKit()` in `src/extensions/starterKit.ts` is a function because Lexical cannot remove a dependency from an extension, so `{ table: false }` has to leave it out at construction. `RICH_TEXT_EDITOR_NODES` in `src/theme.ts` must list the same nodes for editors that are not built from extensions. `createRichTextEditor` always adds the theme, and gives each editor its own copy from `createRichTextEditorTheme` because Lexical merges nested theme objects in place. It also adds `TEXT_COLOR_IMPORT` from `src/utils/textColor.ts`, because Lexical drops inline text colors when it imports HTML.
 
 `useRichTextEditor` delays disposal with a timeout so strict mode and Fast Refresh can cancel it, and builds a new editor from the saved content when a hidden `<Activity>` is shown again.
 
