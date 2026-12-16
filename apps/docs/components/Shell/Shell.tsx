@@ -3,13 +3,19 @@ import {
 	Container,
 	Group,
 	RemoveScroll,
+	Tooltip,
 	useMantineColorScheme,
 } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
-import { ColorSchemeControl, HeaderControls } from "@mantinex/mantine-header";
+import {
+	ColorSchemeControl,
+	HeaderControl,
+	HeaderControls,
+} from "@mantinex/mantine-header";
 import { MantineLogo } from "@mantinex/mantine-logo";
 import { meta } from "@mantinex/mantine-meta";
 import cx from "clsx";
+import Link from "next/link";
 import type React from "react";
 import { REPO_URL } from "../../data";
 import classes from "./Shell.module.css";
@@ -30,23 +36,32 @@ export function Shell({ children, fluid }: ShellProps) {
 				className={cx(RemoveScroll.classNames.zeroRight, classes.header)}
 			>
 				<Container size="lg" fluid={fluid} px="md" className={classes.inner}>
-					<a
-						href="https://mantine.dev/"
-						target="_blank"
-						className={cx("mantine-focus-auto", classes.logo)}
-						rel="noreferrer"
-					>
-						<MantineLogo size={30} />
-					</a>
+					<Link href="/" className={cx("mantine-focus-auto", classes.logo)}>
+						<MantineLogo type="mark" size={30} aria-hidden />
+						Mantine Bites
+					</Link>
 
-					<HeaderControls
-						visibleFrom="sm"
-						githubLink={REPO_URL}
-						withDirectionToggle={false}
-						withSearch={false}
-						withSupport={false}
-						discordLink={meta.discordLink}
-					/>
+					<Group gap="xs" visibleFrom="sm">
+						<Tooltip.Group openDelay={600} closeDelay={100}>
+							<HeaderControl
+								component="a"
+								href="https://mantine.dev/"
+								target="_blank"
+								rel="noreferrer"
+								tooltip="Mantine documentation"
+								className={classes.mantineControl}
+							>
+								<MantineLogo type="mark" size={32} color="transparent" />
+							</HeaderControl>
+						</Tooltip.Group>
+						<HeaderControls
+							githubLink={REPO_URL}
+							withDirectionToggle={false}
+							withSearch={false}
+							withSupport={false}
+							discordLink={meta.discordLink}
+						/>
+					</Group>
 
 					<Group hiddenFrom="sm">
 						<ColorSchemeControl />

@@ -15,7 +15,22 @@
 }
 
 .logo {
-	& > svg {
-		display: block;
+	display: flex;
+	align-items: center;
+	gap: var(--mantine-spacing-xs);
+	color: var(--mantine-color-text);
+	font-family: var(--mantine-font-family-headings);
+	font-size: var(--mantine-font-size-xl);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+[data-mantine-color-scheme] .mantineControl {
+	background-color: var(--mantine-color-blue-5);
+	border-color: var(--mantine-color-blue-5);
+
+	@mixin hover {
+		background-color: var(--mantine-color-blue-6);
+		border-color: var(--mantine-color-blue-6);
 	}
 }
