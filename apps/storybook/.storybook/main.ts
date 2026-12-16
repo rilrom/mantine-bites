@@ -8,16 +8,20 @@ function getAbsolutePath(value: string): string {
 const config: StorybookConfig = {
 	stories: ["../../../packages/*/src/**/*.story.@(js|jsx|mjs|ts|tsx)"],
 	addons: [
-		getAbsolutePath("@storybook/addon-essentials"),
+		{
+			name: getAbsolutePath("@storybook/addon-essentials"),
+			options: { docs: false },
+		},
 		getAbsolutePath("storybook-dark-mode"),
 	],
 	framework: {
 		name: getAbsolutePath("@storybook/react-vite") as "@storybook/react-vite",
 		options: {},
 	},
-	docs: {
-		autodocs: false,
-	},
+	viteFinal: (config) => ({
+		...config,
+		build: { ...config.build, chunkSizeWarningLimit: 600 },
+	}),
 };
 
 export default config;
