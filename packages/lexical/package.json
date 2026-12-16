@@ -32,6 +32,9 @@
 	"files": [
 		"dist"
 	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"peerDependencies": {
 		"@lexical/code": "^0.54.0",
 		"@lexical/extension": "^0.54.0",

@@ -61,6 +61,7 @@ function packageJson(slug: string, description: string): string {
 				"./styles.layer.css": "./dist/styles.layer.css",
 			},
 			files: ["dist"],
+			publishConfig: { access: "public" },
 			peerDependencies: {
 				"@mantine/core": ">=9.0.0",
 				"@mantine/hooks": ">=9.0.0",
