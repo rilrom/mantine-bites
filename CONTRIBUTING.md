@@ -26,7 +26,7 @@ To help me work on new features, you can create a new feature request post in [G
 
 Mantine bites is structured as a monorepo. To install all required dependencies, you have to run `pnpm install` once in the root directory. Please note that pnpm is required, yarn or npm will not work. Follow the [pnpm installation guide](https://pnpm.io/installation) to install pnpm 12. If you use Corepack, it must be newer than 0.34.4, because older versions cannot launch pnpm 12.
 
-Node v22 or higher is required. You can check your current node version by typing `node --version` in your terminal. The easiest way to switch between different node versions is to use [nvm](https://github.com/nvm-sh/nvm#intro).
+Node v22.12 or higher is required. You can check your current node version by typing `node --version` in your terminal. The easiest way to switch between different node versions is to use [nvm](https://github.com/nvm-sh/nvm#intro).
 
 ### Development
 
