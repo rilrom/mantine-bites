@@ -33,7 +33,7 @@ export interface CreateControlOptions {
 	operation: (editor: LexicalEditor, state: RichTextEditorState) => void;
 }
 
-/** Creates a toolbar control bound to the editor of the closest `RichTextEditor`. */
+/** Creates a toolbar control bound to the editor of the closest `RichTextEditor`. Call it at module level, because calling it during render creates a new component each time and loses its state. */
 export function createControl({
 	label,
 	icon,
@@ -41,6 +41,7 @@ export function createControl({
 	isDisabled,
 	operation,
 }: CreateControlOptions) {
+	// biome-ignore lint/correctness/noComponentHookFactories: This public factory is called at module level, so each control is only created once.
 	function Control({
 		icon: Icon = icon,
 		disabled,

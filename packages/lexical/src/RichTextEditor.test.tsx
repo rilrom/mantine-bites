@@ -2559,16 +2559,14 @@ describe("@mantine-bites/lexical/RichTextEditorSlashMenu", () => {
 		]);
 	});
 
-	it.each([
-		"and/or",
-		"/ ",
-		"https://example.com",
-		"/no such command",
-	])("stays closed for %j", async (text) => {
-		const editor = renderSlashMenu();
-		await fillAndCollapse(editor, text);
-		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-	});
+	it.each(["and/or", "/ ", "https://example.com", "/no such command"])(
+		"stays closed for %j",
+		async (text) => {
+			const editor = renderSlashMenu();
+			await fillAndCollapse(editor, text);
+			expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+		},
+	);
 
 	it("stays closed after formatted text without a space, in code and in a details summary", async () => {
 		const editor = renderSlashMenu();

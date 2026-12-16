@@ -34,6 +34,30 @@ async function setup(props: RecurrenceInputProps = {}) {
 	return onChange;
 }
 
+interface FormProps {
+	mode: "controlled" | "uncontrolled";
+	onSubmit: (values: { rrule: string | null }) => void;
+}
+
+function Form({ mode, onSubmit }: FormProps) {
+	const form = useForm<{ rrule: string | null }>({
+		mode,
+		initialValues: { rrule: null },
+		validate: { rrule: (value) => (value ? null : "Pick a rule") },
+	});
+
+	return (
+		<form onSubmit={form.onSubmit((values) => onSubmit(values))}>
+			<RecurrenceInput
+				{...defaultProps}
+				key={form.key("rrule")}
+				{...form.getInputProps("rrule")}
+			/>
+			<button type="submit">Save</button>
+		</form>
+	);
+}
+
 describe("@mantine-bites/recurrence-input/RecurrenceInput", () => {
 	tests.itSupportsSystemProps<RecurrenceInputProps, RecurrenceInputStylesNames>(
 		{
@@ -76,78 +100,81 @@ describe("@mantine-bites/recurrence-input/RecurrenceInput", () => {
 		expect(getInput()).toHaveTextContent("Pick one");
 	});
 
-	it.each([
-		"popover",
-		"modal",
-	] as const)("edits the value in a %s and returns focus on Escape", async (dropdownType) => {
-		const onChange = jest.fn();
+	it.each(["popover", "modal"] as const)(
+		"edits the value in a %s and returns focus on Escape",
+		async (dropdownType) => {
+			const onChange = jest.fn();
 
-		render(
-			<RecurrenceInput
-				{...defaultProps}
-				dropdownType={dropdownType}
-				onChange={onChange}
-			/>,
-		);
+			render(
+				<RecurrenceInput
+					{...defaultProps}
+					dropdownType={dropdownType}
+					onChange={onChange}
+				/>,
+			);
 
-		await userEvent.click(getInput());
+			await userEvent.click(getInput());
 
-		const dialog = await screen.findByRole("dialog");
+			const dialog = await screen.findByRole("dialog");
 
-		expect(dialog).toHaveAccessibleName(/Repeat/);
+			expect(dialog).toHaveAccessibleName(/Repeat/);
 
-		const select = screen.getByRole("combobox", { name: "Repeats" });
+			const select = screen.getByRole("combobox", { name: "Repeats" });
 
-		await userEvent.click(select);
-		await userEvent.click(
-			await screen.findByRole("option", { name: "Weekly" }),
-		);
+			await userEvent.click(select);
+			await userEvent.click(
+				await screen.findByRole("option", { name: "Weekly" }),
+			);
 
-		expect(onChange).toHaveBeenCalledWith("FREQ=WEEKLY;BYDAY=TU");
-		expect(dialog).toBeInTheDocument();
+			expect(onChange).toHaveBeenCalledWith("FREQ=WEEKLY;BYDAY=TU");
+			expect(dialog).toBeInTheDocument();
 
-		await userEvent.click(select);
-		await userEvent.keyboard("{Escape}");
+			await userEvent.click(select);
+			await userEvent.keyboard("{Escape}");
 
-		expect(select).toHaveAttribute("aria-expanded", "false");
-		expect(screen.getByRole("dialog")).toBeInTheDocument();
+			expect(select).toHaveAttribute("aria-expanded", "false");
+			expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-		await userEvent.keyboard("{Escape}");
+			await userEvent.keyboard("{Escape}");
 
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
-		await waitFor(() => expect(getInput()).toHaveFocus());
-		expect(getInput()).toHaveTextContent("Weekly on Tuesday");
-	});
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+			);
+			await waitFor(() => expect(getInput()).toHaveFocus());
+			expect(getInput()).toHaveTextContent("Weekly on Tuesday");
+		},
+	);
 
 	it.each([
 		["textbox", "Every"],
 		["combobox", "Repeats"],
 		["button", "Tuesday"],
 		["button", /End date/],
-	])("closes only the popover on Escape from the %s %s in a modal", async (role, name) => {
-		const onClose = jest.fn();
+	])(
+		"closes only the popover on Escape from the %s %s in a modal",
+		async (role, name) => {
+			const onClose = jest.fn();
 
-		render(
-			<Modal opened onClose={onClose}>
-				<RecurrenceInput
-					{...defaultProps}
-					defaultValue="FREQ=WEEKLY;BYDAY=TU;UNTIL=20271231T235959"
-				/>
-			</Modal>,
-		);
+			render(
+				<Modal opened onClose={onClose}>
+					<RecurrenceInput
+						{...defaultProps}
+						defaultValue="FREQ=WEEKLY;BYDAY=TU;UNTIL=20271231T235959"
+					/>
+				</Modal>,
+			);
 
-		await userEvent.click(getInput());
+			await userEvent.click(getInput());
 
-		const control = await screen.findByRole(role, { name });
+			const control = await screen.findByRole(role, { name });
 
-		act(() => control.focus());
-		await userEvent.keyboard("{Escape}");
+			act(() => control.focus());
+			await userEvent.keyboard("{Escape}");
 
-		await waitFor(() => expect(control).not.toBeInTheDocument());
-		expect(onClose).not.toHaveBeenCalled();
-	});
+			await waitFor(() => expect(control).not.toBeInTheDocument());
+			expect(onClose).not.toHaveBeenCalled();
+		},
+	);
 
 	it("closes the modal when modalProps has onClose", async () => {
 		const onClose = jest.fn();
@@ -161,22 +188,22 @@ describe("@mantine-bites/recurrence-input/RecurrenceInput", () => {
 		);
 	});
 
-	it.each([
-		{ disabled: true },
-		{ readOnly: true },
-	])("stays closed after %j is removed", async (props) => {
-		const { rerender } = render(<RecurrenceInput {...defaultProps} />);
+	it.each([{ disabled: true }, { readOnly: true }])(
+		"stays closed after %j is removed",
+		async (props) => {
+			const { rerender } = render(<RecurrenceInput {...defaultProps} />);
 
-		await userEvent.click(getInput());
-		await screen.findByRole("dialog");
+			await userEvent.click(getInput());
+			await screen.findByRole("dialog");
 
-		rerender(<RecurrenceInput {...defaultProps} {...props} />);
-		rerender(<RecurrenceInput {...defaultProps} />);
+			rerender(<RecurrenceInput {...defaultProps} {...props} />);
+			rerender(<RecurrenceInput {...defaultProps} />);
 
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
-	});
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+			);
+		},
+	);
 
 	it("matches the dropdown width to the input by default", async () => {
 		const rect = jest
@@ -220,27 +247,27 @@ describe("@mantine-bites/recurrence-input/RecurrenceInput", () => {
 		expect(onDismiss).toHaveBeenCalledTimes(1);
 	});
 
-	it.each([
-		"popover",
-		"modal",
-	] as const)("calls the dropdown callbacks once with a %s", async (dropdownType) => {
-		const onDropdownOpen = jest.fn();
-		const onDropdownClose = jest.fn();
+	it.each(["popover", "modal"] as const)(
+		"calls the dropdown callbacks once with a %s",
+		async (dropdownType) => {
+			const onDropdownOpen = jest.fn();
+			const onDropdownClose = jest.fn();
 
-		await setup({ dropdownType, onDropdownOpen, onDropdownClose });
+			await setup({ dropdownType, onDropdownOpen, onDropdownClose });
 
-		expect(onDropdownOpen).toHaveBeenCalledTimes(1);
-		expect(onDropdownClose).not.toHaveBeenCalled();
+			expect(onDropdownOpen).toHaveBeenCalledTimes(1);
+			expect(onDropdownClose).not.toHaveBeenCalled();
 
-		screen.getByRole("combobox", { name: "Repeats" }).focus();
-		await userEvent.keyboard("{Escape}");
+			screen.getByRole("combobox", { name: "Repeats" }).focus();
+			await userEvent.keyboard("{Escape}");
 
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
-		expect(onDropdownOpen).toHaveBeenCalledTimes(1);
-		expect(onDropdownClose).toHaveBeenCalledTimes(1);
-	});
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+			);
+			expect(onDropdownOpen).toHaveBeenCalledTimes(1);
+			expect(onDropdownClose).toHaveBeenCalledTimes(1);
+		},
+	);
 
 	it("calls onDropdownClose once on a click outside", async () => {
 		const onDropdownClose = jest.fn();
@@ -345,24 +372,24 @@ describe("@mantine-bites/recurrence-input/RecurrenceInput", () => {
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 
-	it.each([
-		{ disabled: true },
-		{ readOnly: true },
-	])("does not open with %j", async (props) => {
-		render(
-			<RecurrenceInput
-				{...defaultProps}
-				{...props}
-				value="FREQ=DAILY"
-				clearable
-			/>,
-		);
+	it.each([{ disabled: true }, { readOnly: true }])(
+		"does not open with %j",
+		async (props) => {
+			render(
+				<RecurrenceInput
+					{...defaultProps}
+					{...props}
+					value="FREQ=DAILY"
+					clearable
+				/>,
+			);
 
-		await userEvent.click(getInput());
+			await userEvent.click(getInput());
 
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-		expect(screen.queryByLabelText("Clear")).not.toBeInTheDocument();
-	});
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			expect(screen.queryByLabelText("Clear")).not.toBeInTheDocument();
+		},
+	);
 
 	it("submits the value with a native form", () => {
 		const { container } = render(
@@ -376,47 +403,30 @@ describe("@mantine-bites/recurrence-input/RecurrenceInput", () => {
 		expect(new FormData(form).get("rrule")).toBe("FREQ=DAILY");
 	});
 
-	it.each([
-		"controlled",
-		"uncontrolled",
-	] as const)("works with @mantine/form in %s mode", async (mode) => {
-		const onSubmit = jest.fn();
+	it.each(["controlled", "uncontrolled"] as const)(
+		"works with @mantine/form in %s mode",
+		async (mode) => {
+			const onSubmit = jest.fn();
 
-		function Form() {
-			const form = useForm<{ rrule: string | null }>({
-				mode,
-				initialValues: { rrule: null },
-				validate: { rrule: (value) => (value ? null : "Pick a rule") },
-			});
+			render(<Form mode={mode} onSubmit={onSubmit} />);
 
-			return (
-				<form onSubmit={form.onSubmit((values) => onSubmit(values))}>
-					<RecurrenceInput
-						{...defaultProps}
-						key={form.key("rrule")}
-						{...form.getInputProps("rrule")}
-					/>
-					<button type="submit">Save</button>
-				</form>
+			await userEvent.click(screen.getByText("Save"));
+
+			expect(screen.getByText("Pick a rule")).toBeInTheDocument();
+			expect(getInput()).toHaveAttribute("aria-invalid", "true");
+
+			await userEvent.click(getInput());
+			await userEvent.click(
+				await screen.findByRole("combobox", { name: "Repeats" }),
 			);
-		}
+			await userEvent.click(
+				await screen.findByRole("option", { name: "Daily" }),
+			);
+			await userEvent.click(screen.getByText("Save"));
 
-		render(<Form />);
-
-		await userEvent.click(screen.getByText("Save"));
-
-		expect(screen.getByText("Pick a rule")).toBeInTheDocument();
-		expect(getInput()).toHaveAttribute("aria-invalid", "true");
-
-		await userEvent.click(getInput());
-		await userEvent.click(
-			await screen.findByRole("combobox", { name: "Repeats" }),
-		);
-		await userEvent.click(await screen.findByRole("option", { name: "Daily" }));
-		await userEvent.click(screen.getByText("Save"));
-
-		expect(onSubmit).toHaveBeenCalledWith({ rrule: "FREQ=DAILY" });
-	});
+			expect(onSubmit).toHaveBeenCalledWith({ rrule: "FREQ=DAILY" });
+		},
+	);
 
 	it("has no accessibility violations", async () => {
 		const { container } = render(

@@ -347,27 +347,26 @@ describe("stringifyRecurrenceRule", () => {
 		]);
 	});
 
-	it.each([
-		"20261231",
-		"20261231T170000",
-		"20261231T235959Z",
-	])("keeps UNTIL=%s as written until the date changes", (until) => {
-		const value = `FREQ=DAILY;UNTIL=${until}`;
-		const parsed = parseRecurrenceRule(value);
+	it.each(["20261231", "20261231T170000", "20261231T235959Z"])(
+		"keeps UNTIL=%s as written until the date changes",
+		(until) => {
+			const value = `FREQ=DAILY;UNTIL=${until}`;
+			const parsed = parseRecurrenceRule(value);
 
-		if (parsed.status !== "supported" || parsed.rule.end.type !== "date") {
-			throw new Error("Expected a rule with an end date");
-		}
+			if (parsed.status !== "supported" || parsed.rule.end.type !== "date") {
+				throw new Error("Expected a rule with an end date");
+			}
 
-		expect(parsed.rule.end.date).toBe("2026-12-31");
-		expect(stringifyRecurrenceRule(parsed.rule)).toBe(value);
-		expect(
-			stringifyRecurrenceRule({
-				...parsed.rule,
-				end: { ...parsed.rule.end, date: "2027-01-01" },
-			}),
-		).toBe("FREQ=DAILY;UNTIL=20270101T235959");
-	});
+			expect(parsed.rule.end.date).toBe("2026-12-31");
+			expect(stringifyRecurrenceRule(parsed.rule)).toBe(value);
+			expect(
+				stringifyRecurrenceRule({
+					...parsed.rule,
+					end: { ...parsed.rule.end, date: "2027-01-01" },
+				}),
+			).toBe("FREQ=DAILY;UNTIL=20270101T235959");
+		},
+	);
 
 	it.each([
 		["2026-12-31", "20261231T235959\r\nATTACH:https://example.com"],

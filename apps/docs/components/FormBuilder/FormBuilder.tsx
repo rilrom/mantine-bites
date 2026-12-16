@@ -355,66 +355,64 @@ export function FormBuilder() {
 
 			{mounted && (
 				<div className={classes.body}>
-					<>
-						<div className={classes.canvasFrame}>
-							<main className={classes.canvas}>
-								<Paper withBorder radius="md" className={classes.sheet}>
-									<FormCanvas
-										nodes={nodes}
-										settings={settings}
-										fieldKeys={fieldKeys}
-										scope={scope}
-										selectedId={selected?.id ?? null}
-										onSelect={canvasSelect}
-										onInsert={canvasInsert}
-										onDuplicate={canvasDuplicate}
-										onDelete={canvasDelete}
-										onMove={canvasMove}
-										onDrop={canvasDrop}
+					<div className={classes.canvasFrame}>
+						<main className={classes.canvas}>
+							<Paper withBorder radius="md" className={classes.sheet}>
+								<FormCanvas
+									nodes={nodes}
+									settings={settings}
+									fieldKeys={fieldKeys}
+									scope={scope}
+									selectedId={selected?.id ?? null}
+									onSelect={canvasSelect}
+									onInsert={canvasInsert}
+									onDuplicate={canvasDuplicate}
+									onDelete={canvasDelete}
+									onMove={canvasMove}
+									onDrop={canvasDrop}
+								/>
+							</Paper>
+						</main>
+
+						{undo && (
+							<Paper shadow="md" radius="md" className={classes.undo}>
+								<Text size="sm" className={classes.undoMessage}>
+									{undo.message}
+								</Text>
+								<Group gap={4} wrap="nowrap">
+									<Button
+										size="compact-sm"
+										variant="subtle"
+										leftSection={<IconArrowBackUp size={14} />}
+										onClick={handleUndo}
+									>
+										Undo
+									</Button>
+									<CloseButton
+										size="sm"
+										aria-label="Dismiss"
+										onClick={() => setUndo(null)}
 									/>
-								</Paper>
-							</main>
-
-							{undo && (
-								<Paper shadow="md" radius="md" className={classes.undo}>
-									<Text size="sm" className={classes.undoMessage}>
-										{undo.message}
-									</Text>
-									<Group gap={4} wrap="nowrap">
-										<Button
-											size="compact-sm"
-											variant="subtle"
-											leftSection={<IconArrowBackUp size={14} />}
-											onClick={handleUndo}
-										>
-											Undo
-										</Button>
-										<CloseButton
-											size="sm"
-											aria-label="Dismiss"
-											onClick={() => setUndo(null)}
-										/>
-									</Group>
-								</Paper>
-							)}
-						</div>
-
-						{isStacked ? (
-							<Drawer
-								opened={drawerOpened}
-								onClose={() => setDrawerOpened(false)}
-								position="bottom"
-								size="80%"
-								title="Edit form"
-							>
-								{inspector}
-							</Drawer>
-						) : (
-							<aside className={classes.inspector} aria-label="Properties">
-								{inspector}
-							</aside>
+								</Group>
+							</Paper>
 						)}
-					</>
+					</div>
+
+					{isStacked ? (
+						<Drawer
+							opened={drawerOpened}
+							onClose={() => setDrawerOpened(false)}
+							position="bottom"
+							size="80%"
+							title="Edit form"
+						>
+							{inspector}
+						</Drawer>
+					) : (
+						<aside className={classes.inspector} aria-label="Properties">
+							{inspector}
+						</aside>
+					)}
 				</div>
 			)}
 
