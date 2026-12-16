@@ -379,7 +379,7 @@ describe("@mantine/core/ComponentName", () => {
 ## Environment & Requirements
 
 - **Node**: >= 22
-- **pnpm**: ^11.9.0 (enable via `corepack enable`)
+- **pnpm**: ^12.29.0 (see the [installation guide](https://pnpm.io/installation), Corepack 0.34.4 and older cannot launch pnpm 12)
 
 ## Package Scaffolding
 

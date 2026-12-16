@@ -9,17 +9,13 @@ overrides:
 allowBuilds:
   esbuild: true
   sharp: true
-  unrs-resolver: true
 
 minimumReleaseAge: 10080
-minimumReleaseAgeExclude:
-  - "@mantine/code-highlight@9.7.1"
-  - "@mantine/core@9.7.1"
-  - "@mantine/dates@9.7.1"
-  - "@mantine/form@9.7.1"
-  - "@mantine/hooks@9.7.1"
+minimumReleaseAgeIgnoreMissingTime: false
+minimumReleaseAgeExcludePrune: true
 
 trustPolicy: no-downgrade
+trustPolicyExcludePrune: true
 trustPolicyExclude:
   - css-declaration-sorter@6.4.1
   - semver@5.7.2
