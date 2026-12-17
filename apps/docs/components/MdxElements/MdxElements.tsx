@@ -7,6 +7,14 @@ import type React from "react";
 import { MdxInfo } from "../MdxInfo/MdxInfo";
 import classes from "./MdxElements.module.css";
 
+function MdxTable(props: React.ComponentPropsWithoutRef<typeof Table>) {
+	return (
+		<div className={classes.tableWrapper}>
+			<Table className={classes.table} {...props} />
+		</div>
+	);
+}
+
 export function MdxTitle({
 	id,
 	children,
@@ -82,7 +90,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
 		img: Image as any,
 		ul: MdxUl,
 		li: MdxLi,
-		table: Table,
+		table: MdxTable,
 		thead: Table.Thead,
 		tbody: Table.Tbody,
 		tr: Table.Tr,

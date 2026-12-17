@@ -50,3 +50,14 @@
 	margin-top: var(--mantine-spacing-md);
 	margin-bottom: var(--mantine-spacing-md);
 }
+
+.tableWrapper {
+	max-width: 100%;
+	overflow-x: auto;
+	margin-top: var(--mantine-spacing-md);
+	margin-bottom: var(--mantine-spacing-md);
+}
+
+.table {
+	min-width: max-content;
+}
